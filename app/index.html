@@ -1,0 +1,1107 @@
+<title>Python с нуля</title>
+<meta name="claude:search" content="Курс Python с нуля для подготовки к кодинг-собеседованию: уроки, упражнения с автопроверкой в браузере и задачи под таймер, как на онлайн-тесте. Есть план на год из пяти этапов с прогрессом и счётчиком решённых задач. Похоже на учебное приложение вроде LeetCode с уроками.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column (max 760px) under a sticky top bar; cards only where code is written. */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --surface-2: #edf0f5; --line: #dbe1ea;
+  --fg: #172030; --muted: #5a6476;
+  --accent: #2a5da6; --accent-fg: #ffffff; --accent-soft: #e2ebf8;
+  --sun: #b77d06; --sun-soft: #fbf0d6;
+  --ok: #1b7a51; --ok-soft: #dcf2e6; --fail: #b3412d; --fail-soft: #f8e2dc;
+  --tk-kw: #8a3ab0; --tk-str: #1b7a51; --tk-num: #b35d00; --tk-com: #7c8596; --tk-fn: #2a5da6;
+  --f-display: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1218; --surface: #151a23; --surface-2: #1c232f; --line: #283141;
+  --fg: #e4e8ef; --muted: #96a0b2;
+  --accent: #80a9ee; --accent-fg: #0e1218; --accent-soft: #1c2a42;
+  --sun: #efbd4a; --sun-soft: #362c18;
+  --ok: #55c290; --ok-soft: #15322a; --fail: #f2836c; --fail-soft: #3b211c;
+  --tk-kw: #d39bf2; --tk-str: #7fd3a6; --tk-num: #f2b36b; --tk-com: #7f8899; --tk-fn: #80a9ee;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1218; --surface: #151a23; --surface-2: #1c232f; --line: #283141;
+  --fg: #e4e8ef; --muted: #96a0b2;
+  --accent: #80a9ee; --accent-fg: #0e1218; --accent-soft: #1c2a42;
+  --sun: #efbd4a; --sun-soft: #362c18;
+  --ok: #55c290; --ok-soft: #15322a; --fail: #f2836c; --fail-soft: #3b211c;
+  --tk-kw: #d39bf2; --tk-str: #7fd3a6; --tk-num: #f2b36b; --tk-com: #7f8899; --tk-fn: #80a9ee;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  -webkit-text-size-adjust: 100%; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10;
+  background: var(--surface); }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* top bar */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface);
+  border-bottom: 1px solid var(--line); }
+.bar-row { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.bar-title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-title .brand { font-family: var(--f-display); font-weight: 700; font-size: 15px; letter-spacing: .01em; }
+.icon-btn { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--surface); cursor: pointer; text-decoration: none; color: var(--fg); flex: none; }
+/* show <=, ==, -> as typed: ligatures would turn them into symbols a beginner cannot type back */
+textarea.code, .prose code, .out, .ex > summary .name, .key { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px;
+  font-weight: 600; white-space: nowrap; background: var(--surface-2); color: var(--muted); }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.fail { background: var(--fail-soft); color: var(--fail); }
+.chip.sun { background: var(--sun-soft); color: var(--sun); }
+.chip.accent { background: var(--accent-soft); color: var(--accent); }
+.chip.loading .dot { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+.tabs { display: flex; gap: 4px; padding-bottom: 8px; }
+.tabs a { flex: 1; text-align: center; padding: 7px 10px; border-radius: 8px; text-decoration: none; color: var(--muted);
+  font-weight: 600; font-size: 14.5px; background: var(--surface-2); }
+.tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-fg); }
+
+main { padding-block: 18px 64px; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.25; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.section { display: flex; flex-direction: column; gap: 10px; margin-top: 30px; }
+.section > h2 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+
+/* home */
+.hero h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(26px, 7vw, 38px); margin: 4px 0 6px;
+  letter-spacing: -.01em; }
+.hero p { margin: 0; color: var(--muted); max-width: 52ch; }
+.meter { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; margin-top: 16px; }
+.meter span { height: 10px; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--line); }
+.meter span.partial { background: var(--accent-soft); border-color: var(--accent); }
+.meter span.done { background: var(--ok); border-color: var(--ok); }
+.meter span.due { background: var(--sun); border-color: var(--sun); }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 14px; color: var(--muted);
+  font-variant-numeric: tabular-nums; }
+.stats b { color: var(--fg); }
+.next { display: flex; align-items: center; gap: 14px; margin-top: 20px; padding: 14px 16px; border-radius: var(--r);
+  background: var(--accent); color: var(--accent-fg); text-decoration: none; }
+.next.sun { background: var(--sun); color: var(--accent-fg); }
+.next .num { font-family: var(--f-display); font-size: 26px; font-weight: 700; }
+.next .t { flex: 1; min-width: 0; }
+.next .t small { display: block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.next .t span { font-weight: 600; }
+.list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--surface); overflow: hidden; }
+.row { display: grid; grid-template-columns: 2.6rem 1fr auto; align-items: center; gap: 10px; padding: 12px 14px;
+  text-decoration: none; color: var(--fg); border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row:hover { background: var(--surface-2); }
+.row .num { font-family: var(--f-display); font-weight: 500; font-size: 17px; color: var(--muted);
+  font-variant-numeric: tabular-nums; }
+.row.done .num { color: var(--ok); }
+.row .t { min-width: 0; }
+.row .t b { display: block; font-weight: 600; line-height: 1.3; }
+.row .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--muted); margin-top: 3px; }
+.dots { display: inline-flex; gap: 3px; }
+.dots i { width: 7px; height: 7px; border-radius: 2px; border: 1px solid var(--line); background: var(--surface-2); }
+.dots i.pass { background: var(--ok); border-color: var(--ok); }
+.dots i.slow { background: var(--sun); border-color: var(--sun); }
+.dots i.fail { background: var(--fail); border-color: var(--fail); }
+.plan-link { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 16px; border-radius: var(--r);
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+.plan-link .t { flex: 1; min-width: 0; }
+.plan-link small { display: block; font-size: 12px; color: var(--muted); }
+.phase { padding: 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); }
+.phase.now { border: 2px solid var(--accent); }
+.phase.past { opacity: .75; }
+.phase h3 { margin: 4px 0 6px; font-size: 18px; line-height: 1.25; }
+.phase ul { margin: 8px 0 0; padding-left: 20px; }
+.phase li { margin: 3px 0; }
+.phase .when { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--muted); }
+.phase .gate { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-size: 14.5px; }
+.pbar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
+.pbar span { display: block; height: 100%; background: var(--ok); }
+.goal { margin-top: 10px; font-size: 14px; }
+.goal b { font-variant-numeric: tabular-nums; }
+.counter { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.counter button { min-width: 44px; min-height: 44px; border-radius: var(--r); border: 1px solid var(--line);
+  background: var(--surface); font-size: 20px; font-weight: 600; cursor: pointer; }
+.counter output { font-family: var(--f-display); font-size: 28px; font-weight: 700; min-width: 2ch; text-align: center; }
+.days { display: grid; gap: 8px; }
+.days div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 10px; font-size: 15px; }
+.days b { font-weight: 600; }
+.note { padding: 12px 14px; border-radius: var(--r); background: var(--surface-2); font-size: 14.5px; color: var(--muted); }
+.note b { color: var(--fg); }
+
+/* lesson text */
+.lesson-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.lesson-head .num { font-family: var(--f-display); font-weight: 700; font-size: 30px; color: var(--accent); }
+.lesson-head h1 { margin: 0; font-size: 24px; }
+.prose { max-width: 68ch; font-size: 16.5px; }
+.prose h1 { font-size: 24px; margin: 8px 0 12px; }
+.prose h2 { font-size: 19px; margin: 30px 0 8px; }
+.prose h3 { font-size: 17px; margin: 22px 0 6px; }
+.prose p, .prose ul, .prose ol { margin: 0 0 12px; }
+.prose li { margin: 3px 0; }
+.prose code { font-family: var(--f-mono); font-size: .86em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+.prose pre { margin: 0 0 14px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 9px; overflow-x: auto; line-height: 1.5; }
+.prose pre code { background: none; padding: 0; font-size: 13.5px; }
+.prose blockquote { margin: 0 0 12px; padding: 4px 14px; border-left: 3px solid var(--sun); background: var(--sun-soft); border-radius: 0 8px 8px 0; }
+.table-wrap { overflow-x: auto; margin: 0 0 14px; }
+.prose table { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+.prose th, .prose td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+.prose th { background: var(--surface-2); }
+.hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--tk-kw); }
+.hljs-string { color: var(--tk-str); }
+.hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; }
+.hljs-title, .hljs-title.function_ { color: var(--tk-fn); }
+.after { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 16px;
+  border-radius: 9px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; cursor: pointer;
+  text-decoration: none; color: var(--fg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.danger { color: var(--fail); border-color: var(--fail); }
+.btn:disabled { opacity: .55; cursor: default; }
+
+/* exercises */
+.ex { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.ex > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 13px 14px; cursor: pointer; }
+.ex > summary::-webkit-details-marker { display: none; }
+.ex > summary .name { flex: 1; min-width: 0; font-family: var(--f-mono); font-weight: 600; font-size: 15px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex > summary::after { content: "›"; color: var(--muted); font-size: 20px; line-height: 1; transition: transform .15s; }
+.ex[open] > summary::after { transform: rotate(90deg); }
+.ex-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ex-doc { white-space: pre-wrap; font-size: 15px; margin: 0; color: var(--fg); overflow-wrap: anywhere; }
+.editor { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--bg); }
+.keys { display: flex; gap: 4px; padding: 6px; overflow-x: auto; background: var(--surface-2); border-bottom: 1px solid var(--line);
+  scrollbar-width: none; }
+.keys::-webkit-scrollbar { display: none; }
+.key { flex: none; min-width: 36px; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--surface); font-family: var(--f-mono); font-size: 15px; cursor: pointer; touch-action: manipulation; }
+.key.wide { font-family: var(--f-body); font-size: 13px; font-weight: 600; }
+textarea.code { display: block; width: 100%; min-height: 120px; resize: vertical; border: 0; outline: 0; padding: 12px;
+  background: var(--bg); color: var(--fg); font-family: var(--f-mono); font-size: 14.5px; line-height: 1.55; tab-size: 4;
+  white-space: pre; overflow: auto; }
+@media (max-width: 600px), (pointer: coarse) { textarea.code { font-size: 16px; } }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.actions .grow { flex: 1; }
+.out { margin: 0; padding: 10px 12px; border-radius: 9px; background: var(--surface-2); font-family: var(--f-mono);
+  font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow-y: auto; }
+.out .ok { color: var(--ok); }
+.out .fail, .out .err { color: var(--fail); }
+.out .todo, .out .info { color: var(--muted); }
+.out .sum { font-weight: 600; }
+.confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.timer { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+footer.foot { margin-top: 40px; font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<header class="bar" id="bar">
+  <div class="wrap">
+    <div class="bar-row">
+      <button class="icon-btn" id="back" type="button" aria-label="Назад" hidden>←</button>
+      <div class="bar-title" id="title"><span class="brand">Python с нуля</span></div>
+      <span class="chip" id="timer-chip" hidden></span>
+      <span class="chip" id="engine" title="Python в браузере"><span class="dot"></span><span id="engine-text">Python</span></span>
+    </div>
+    <nav class="tabs" id="tabs" hidden></nav>
+  </div>
+</header>
+<main class="wrap" id="app"><p class="muted">Загружаю курс…</p></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+"use strict";
+/* ---------- small helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+  return el;
+}
+const DAY = 86400000;
+const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+const plural = (n, one, few, many) => {
+  const m10 = n % 10, m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+};
+
+/* ---------- storage: the viewer's private db subtree, mirrored in localStorage ---------- */
+const Store = {
+  db: null, uid: null, cloud: false,
+  ready: null, pending: {}, writing: {},
+  init() {
+    this.ready = (async () => {
+      try {
+        if (!window.claude || !window.claude.use) return;
+        const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+        const uid = user ? await user.id() : null;
+        if (db && uid) { this.db = db; this.uid = uid; this.cloud = true; }
+      } catch (e) { /* stay local */ }
+    })();
+    return this.ready;
+  },
+  ref(key) { return this.db.doc("data/users/" + this.uid + "/" + key); },
+  localGet(key) { try { return JSON.parse(localStorage.getItem("pyc:" + key)); } catch (e) { return null; } },
+  localSet(key, val) { try { localStorage.setItem("pyc:" + key, JSON.stringify(val)); } catch (e) { /* private mode */ } },
+  async load(key) {
+    await this.ready;
+    const local = this.localGet(key);
+    if (!this.cloud) return local;
+    let cloud = null;
+    try { const snap = await this.ref(key).get(); cloud = snap.exists ? snap.data() : null; } catch (e) { return local; }
+    if (cloud && (!local || (cloud.updatedAt || 0) >= (local.updatedAt || 0))) {
+      const copy = JSON.parse(JSON.stringify(cloud));
+      this.localSet(key, copy);
+      return copy;
+    }
+    if (local) this.save(key, local);            // this device has newer work: send it up
+    return local;
+  },
+  save(key, val) {
+    this.localSet(key, val);
+    if (!this.cloud) return;
+    this.pending[key] = JSON.parse(JSON.stringify(val));
+    this.flush(key);
+  },
+  async flush(key) {
+    if (this.writing[key]) return;
+    this.writing[key] = true;
+    try {
+      while (this.pending[key]) {
+        const val = this.pending[key];
+        delete this.pending[key];
+        try { await this.ref(key).set(val); }
+        catch (e) {
+          if (e && e.code === "unavailable") { await new Promise((r) => setTimeout(r, 800 + Math.random() * 800)); this.pending[key] ||= val; }
+          else if (e && (e.code === "invalid_argument" || e.code === "revoked" || e.code === "not_granted")) { this.cloud = false; renderFoot(); }
+        }
+      }
+    } finally { this.writing[key] = false; }
+  },
+};
+
+/* ---------- Python: Pyodide in a worker, built from the files published beside the page ---------- */
+const RUNNER_PY = String.raw`
+import sys, json, io, re, linecache, traceback, builtins, __future__
+sys.path.insert(0, "/home/pyodide")
+sys.setrecursionlimit(3000)
+_FLAGS = __future__.annotations.compiler_flag
+
+def _no_input(*args, **kwargs):
+    raise RuntimeError("input() здесь не работает: передай значения в функцию параметрами")
+builtins.input = _no_input
+
+def _compile(src, name):
+    linecache.cache[name] = (len(src), None, src.splitlines(True), name)
+    return compile(src, name, "exec", flags=_FLAGS, dont_inherit=True)
+
+class _Tee(io.TextIOBase):
+    def __init__(self, real):
+        self.real, self.buf = real, []
+    def write(self, s):
+        self.buf.append(s)
+        return self.real.write(s)
+    def flush(self):
+        self.real.flush()
+
+def _report(exc):
+    te = traceback.TracebackException.from_exception(exc)
+    mine = ("<твой код", "<тесты", "<задание", "<заготовка", "<песочница")
+    te.stack = traceback.StackSummary.from_list([f for f in te.stack if f.filename.startswith(mine)])
+    sys.stderr.write("".join(te.format()))
+
+def _page_check(spec_json, drafts_json, target):
+    spec, drafts = json.loads(spec_json), json.loads(drafts_json)
+    sys.modules.pop("_check", None)
+    ns = {"__name__": "exercises"}
+    old, tee = sys.stdout, _Tee(sys.stdout)
+    sys.stdout = tee
+    try:
+        for part in spec["parts"]:
+            if part["kind"] == "exercise":
+                name = part["name"]
+                src = drafts.get(name) or part["src"]
+                try:
+                    code = _compile(src, "<твой код: %s>" % name)
+                except SyntaxError as exc:
+                    if name == target:
+                        _report(exc)
+                        return json.dumps({"status": "fail"})
+                    code = _compile(part["src"], "<заготовка: %s>" % name)
+            else:
+                code = _compile(part["src"], "<задание>")
+            exec(code, ns)
+        exec(_compile(spec["prelude"] + "\n" + spec["groups"][target], "<тесты>"), ns)
+    except BaseException as exc:
+        _report(exc)
+        return json.dumps({"status": "fail"})
+    finally:
+        sys.stdout.flush()
+        sys.stdout = old
+    text = "".join(tee.buf)
+    sums = re.findall(r"(\d+)/(\d+) passed", text)
+    if "not written yet" in text:
+        status = "todo"
+    elif sums and all(a == b for a, b in sums) and "FAIL" not in text:
+        status = "slow" if "(slow:" in text else "pass"
+    else:
+        status = "fail"
+    return json.dumps({"status": status})
+
+def _page_run(code):
+    sys.modules.pop("_check", None)
+    try:
+        exec(_compile(code, "<песочница>"), {"__name__": "__main__"})
+    except BaseException as exc:
+        _report(exc)
+    finally:
+        sys.stdout.flush()
+    return json.dumps({"status": "done"})
+`;
+
+const WORKER_SRC = `
+let py = null;
+const post = (m) => self.postMessage(m);
+self.onmessage = async (e) => {
+  const m = e.data;
+  if (m.type === "init") {
+    try {
+      // the standard library is published as stdlib.wasm: the artifact host serves no .zip files
+      py = await loadPyodide({ indexURL: m.base, stdLibURL: m.base + "stdlib.wasm" });
+      py.setStdout({ batched: (s) => post({ type: "out", text: s, stream: "out" }) });
+      py.setStderr({ batched: (s) => post({ type: "out", text: s, stream: "err" }) });
+      py.FS.writeFile("/home/pyodide/_check.py", m.check);
+      py.runPython(m.runner);
+      post({ type: "ready", version: py.runPython("import sys; sys.version.split()[0]") });
+    } catch (err) { post({ type: "initError", message: String((err && err.message) || err) }); }
+    return;
+  }
+  let result;
+  try {
+    const fn = py.globals.get(m.type === "check" ? "_page_check" : "_page_run");
+    const out = m.type === "check" ? fn(m.spec, m.drafts, m.target) : fn(m.code);
+    fn.destroy();
+    result = JSON.parse(out);
+  } catch (err) { result = { status: "error", message: String((err && err.message) || err) }; }
+  post({ type: "done", result });
+};`;
+
+const Py = {
+  base: new URL("py/", location.href).href,
+  worker: null, ready: null, isReady: false, current: null, blobUrl: null, version: "",
+  boot() {
+    if (this.ready) return this.ready;
+    setEngine("loading");
+    this.ready = (async () => {
+      if (!this.blobUrl) {
+        const texts = await Promise.all(["pyodide.asm.js", "pyodide.js"].map(async (f) => {
+          const r = await fetch(this.base + f);
+          if (!r.ok) throw new Error(f + ": HTTP " + r.status);
+          return r.text();
+        }));
+        this.blobUrl = URL.createObjectURL(new Blob([texts[0], "\n;\n", texts[1], "\n;\n", WORKER_SRC], { type: "text/javascript" }));
+      }
+      const worker = new Worker(this.blobUrl);
+      this.worker = worker;
+      await new Promise((resolve, reject) => {
+        worker.onerror = (ev) => reject(new Error(ev.message || "не удалось запустить фоновый поток"));
+        worker.onmessage = (e) => {
+          const m = e.data;
+          if (m.type === "ready") { this.version = m.version; resolve(); }
+          else if (m.type === "initError") reject(new Error(m.message));
+          else this.onMessage(m);
+        };
+        worker.postMessage({ type: "init", base: this.base, check: COURSE.check, runner: RUNNER_PY });
+      });
+      worker.onerror = null;
+      this.isReady = true;
+      setEngine("ready");
+    })().catch((e) => { this.ready = null; if (this.worker) this.worker.terminate(); this.worker = null; setEngine("error"); throw e; });
+    return this.ready;
+  },
+  onMessage(m) {
+    const c = this.current;
+    if (!c) return;
+    if (m.type === "out") c.onOut(m.text + "\n", m.stream);
+    else if (m.type === "done") { this.current = null; clearTimeout(c.timer); c.resolve(m.result); }
+  },
+  async exec(msg, onOut, timeoutMs) {
+    await this.boot();
+    if (this.current) return { status: "busy" };
+    return new Promise((resolve) => {
+      const c = { resolve, onOut };
+      c.timer = setTimeout(() => this.stop("timeout"), timeoutMs);
+      this.current = c;
+      this.worker.postMessage(msg);
+    });
+  },
+  stop(reason) {
+    const c = this.current;
+    if (!c) return;
+    this.current = null;
+    clearTimeout(c.timer);
+    if (this.worker) this.worker.terminate();
+    this.worker = null; this.ready = null; this.isReady = false;
+    c.resolve({ status: reason });
+    this.boot().catch(() => {});                 // a fresh interpreter for the next run
+  },
+};
+
+function setEngine(state) {
+  const chip = $("#engine"), text = $("#engine-text");
+  chip.className = "chip" + ({ loading: " loading accent", ready: " ok", error: " fail" }[state] || "");
+  text.textContent = { loading: "Загрузка…", ready: "Python " + Py.version, error: "Python: ошибка" }[state] || "Python";
+}
+
+/* ---------- course data and progress ---------- */
+let COURSE = null;
+const ITEMS = {}, BY_PATH = {};
+let progress = { status: {}, done: {}, reviews: {}, updatedAt: 0 };
+const drafts = {};
+const exKey = (id, name) => id + "~" + name;
+const isPassed = (s) => s === "pass" || s === "slow";
+const REVIEW_DAYS = { lesson: [3], practice: [1, 3] };
+
+function counts(item) {
+  const list = item.ex ? item.ex.exercises : [];
+  const passed = list.filter((e) => isPassed(progress.status[exKey(item.id, e.name)])).length;
+  return { total: list.length, passed };
+}
+function reviewDue(item) {
+  const done = progress.done[item.id];
+  if (!done) return false;
+  const plan = REVIEW_DAYS[item.kind], n = progress.reviews[item.id] || 0;
+  return n < plan.length && Date.now() - done >= plan[n] * DAY;
+}
+function itemState(item) {
+  if (reviewDue(item)) return "due";
+  if (progress.done[item.id]) return "done";
+  const c = counts(item);
+  return c.passed > 0 || (item.ex && item.ex.exercises.some((e) => progress.status[exKey(item.id, e.name)])) ? "partial" : "new";
+}
+function saveProgress() { progress.updatedAt = Date.now(); Store.save("progress", progress); }
+
+async function getDrafts(id) {
+  if (!drafts[id]) {
+    const loaded = await Store.load("code-" + id);
+    drafts[id] = drafts[id] || loaded || { code: {}, updatedAt: 0 };
+  }
+  return drafts[id];
+}
+const draftTimers = {};
+function saveDraftSoon(id) {
+  clearTimeout(draftTimers[id]);
+  draftTimers[id] = setTimeout(() => { drafts[id].updatedAt = Date.now(); Store.save("code-" + id, drafts[id]); }, 1000);
+}
+
+/* ---------- markdown ---------- */
+function resolvePath(base, rel) {
+  const parts = base.split("/").slice(0, -1);
+  for (const seg of rel.split("/")) {
+    if (!seg || seg === ".") continue;
+    if (seg === "..") parts.pop(); else parts.push(seg);
+  }
+  return parts.join("/");
+}
+let pendingAnchor = null;
+function scrollToAnchor(frag) {
+  const el = document.getElementById("s-" + slug(decodeURIComponent(frag)));
+  if (el) el.scrollIntoView({ block: "start" });
+}
+function renderMd(md, basePath, { dropTitle = false } = {}) {
+  const div = h("div", { class: "prose" });
+  if (window.marked) div.innerHTML = marked.parse(md, { gfm: true });
+  else div.append(h("pre", null, md));
+  if (dropTitle) { const h1 = div.querySelector("h1"); if (h1) h1.remove(); }
+  div.querySelectorAll("h1, h2, h3, h4").forEach((el) => { el.id = "s-" + slug(el.textContent); });
+  div.querySelectorAll("table").forEach((t) => { const w = h("div", { class: "table-wrap" }); t.replaceWith(w); w.append(t); });
+  if (window.hljs) div.querySelectorAll("pre code.language-python").forEach((c) => window.hljs.highlightElement(c));
+  div.querySelectorAll("a[href]").forEach((a) => {
+    const href = a.getAttribute("href");
+    if (/^https:\/\//.test(href)) { a.target = "_blank"; a.rel = "noopener"; return; }
+    if (/^[a-z]+:/i.test(href)) { a.removeAttribute("href"); return; }
+    const [path, frag] = href.split("#");
+    if (!path) { a.addEventListener("click", (e) => { e.preventDefault(); scrollToAnchor(frag || ""); }); return; }
+    const full = resolvePath(basePath, path).replace(/\/$/, "");
+    const id = BY_PATH[full];
+    if (id) {
+      a.href = "#" + id;
+      a.addEventListener("click", () => { pendingAnchor = frag || null; });
+    } else if (full === "practice") {
+      a.href = "#home";
+    } else {
+      a.href = COURSE.repo + full + (frag ? "#" + frag : "");
+      a.target = "_blank"; a.rel = "noopener";
+    }
+  });
+  return div;
+}
+
+/* ---------- code editor tuned for a phone keyboard ---------- */
+function insertText(ta, text) {
+  ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, "end");
+  ta.dispatchEvent(new Event("input"));
+}
+function lineStart(ta, pos) { return ta.value.lastIndexOf("\n", pos - 1) + 1; }
+function newline(ta) {
+  const start = lineStart(ta, ta.selectionStart);
+  const line = ta.value.slice(start, ta.selectionStart);
+  let indent = (line.match(/^ */) || [""])[0].length;
+  const code = line.replace(/#.*$/, "").trimEnd();
+  if (code.endsWith(":")) indent += 4;
+  else if (/^\s*(return|pass|break|continue|raise)\b/.test(line)) indent = Math.max(0, indent - 4);
+  insertText(ta, "\n" + " ".repeat(indent));
+}
+function shiftLines(ta, out) {
+  const { selectionStart: s, selectionEnd: e } = ta;
+  if (!out && s === e) { insertText(ta, "    "); return; }
+  const from = lineStart(ta, s);
+  const block = ta.value.slice(from, e);
+  const lines = block.split("\n");
+  const changed = lines.map((l) => (out ? l.replace(/^ {1,4}/, "") : "    " + l)).join("\n");
+  ta.setRangeText(changed, from, e, "preserve");
+  const delta = out ? -(lines[0].length - lines[0].replace(/^ {1,4}/, "").length) : 4;
+  ta.selectionStart = Math.max(from, s + delta);
+  ta.selectionEnd = e + (changed.length - block.length);
+  ta.dispatchEvent(new Event("input"));
+}
+const KEYS = [["Tab", "indent"], ["⇤ Tab", "dedent"], [":"], ["("], [")"], ["["], ["]"], ["="], ['"'], ["'"], ["_"], [","], ["."],
+  ["{"], ["}"], ["#"], ["<"], [">"], ["+"], ["-"], ["*"], ["/"], ["%"], ["!"], ["\\"]];
+function makeEditor(value, { onInput, onRun, label }) {
+  const ta = h("textarea", { class: "code", spellcheck: "false", autocapitalize: "off", autocomplete: "off",
+    autocorrect: "off", wrap: "off", "aria-label": label });
+  ta.value = value;
+  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.max(120, ta.scrollHeight + 2) + "px"; };
+  ta.addEventListener("input", () => { grow(); onInput(ta.value); });
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onRun(); }
+    else if (e.key === "Enter" && !e.isComposing && !e.shiftKey && !e.altKey) { e.preventDefault(); newline(ta); }
+    else if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); shiftLines(ta, e.shiftKey); }
+    else if (e.key === "Escape") ta.blur();
+  });
+  ta.addEventListener("beforeinput", (e) => {
+    const isBreak = e.inputType === "insertLineBreak" || e.inputType === "insertParagraph" || (e.inputType === "insertText" && e.data === "\n");
+    if (isBreak && e.cancelable) { e.preventDefault(); newline(ta); }
+  });
+  const keys = h("div", { class: "keys", role: "toolbar", "aria-label": "Символы для кода" });
+  for (const [text, act] of KEYS) {
+    const b = h("button", { type: "button", class: "key" + (act ? " wide" : ""), "aria-label": act === "indent" ? "Отступ" : act === "dedent" ? "Убрать отступ" : null }, text);
+    b.addEventListener("pointerdown", (e) => e.preventDefault());       // keep the keyboard open
+    b.addEventListener("click", () => {
+      if (act) shiftLines(ta, act === "dedent"); else insertText(ta, text);
+      ta.focus();
+    });
+    keys.append(b);
+  }
+  requestAnimationFrame(grow);
+  return { el: h("div", { class: "editor" }, keys, ta), ta, grow };
+}
+function showWaiting(pre) {
+  if (Py.isReady) return () => {};
+  let note = h("span", { class: "info" }, "Загружаю Python: в первый раз около 14 МБ, потом из кэша…\n");
+  pre.append(note);
+  return () => { if (note) { note.remove(); note = null; } };
+}
+function writeOut(pre, text, stream) {
+  for (const line of text.split(/(?<=\n)/)) {
+    if (!line) continue;
+    let cls = stream === "err" ? "err" : "";
+    if (!cls) {
+      if (/^ok\b/.test(line)) cls = "ok";
+      else if (/^FAIL\b/.test(line)) cls = "fail";
+      else if (/^not written yet/.test(line)) cls = "todo";
+      else if (/\d+\/\d+ passed/.test(line)) cls = "sum";
+    }
+    pre.append(cls ? h("span", { class: cls }, line) : line);
+  }
+  pre.scrollTop = pre.scrollHeight;
+}
+
+/* ---------- views ---------- */
+const app = $("#app");
+const visited = [];                               // hashes seen in this visit, so "back" never leaves the course
+
+function setBar({ title, back, tabs }) {
+  const t = $("#title");
+  t.replaceChildren(typeof title === "string" ? title : title || h("span", { class: "brand" }, "Python с нуля"));
+  $("#back").hidden = !back;
+  const nav = $("#tabs");
+  nav.hidden = !tabs;
+  nav.replaceChildren(...(tabs || []));
+}
+$("#back").addEventListener("click", () => { if (visited.length > 1) history.back(); else location.hash = "home"; });
+
+function statusChip(s) {
+  if (s === "pass") return h("span", { class: "chip ok" }, "решено");
+  if (s === "slow") return h("span", { class: "chip sun" }, "медленно");
+  if (s === "fail") return h("span", { class: "chip fail" }, "ошибка");
+  return h("span", { class: "chip" }, "не решено");
+}
+function stateChip(item) {
+  const st = itemState(item);
+  if (st === "due") return h("span", { class: "chip sun" }, "повтор");
+  if (st === "done") return h("span", { class: "chip ok" }, "пройден");
+  if (st === "partial") return h("span", { class: "chip accent" }, "начат");
+  return null;
+}
+function dots(item) {
+  if (!item.ex) return null;
+  return h("span", { class: "dots", "aria-hidden": "true" },
+    item.ex.exercises.map((e) => h("i", { class: progress.status[exKey(item.id, e.name)] || "" })));
+}
+
+function nextItem() {
+  const all = [...COURSE.lessons, ...COURSE.practice];
+  const due = all.find(reviewDue);
+  if (due) return { item: due, label: "Пора повторить", sun: true };
+  const lesson = COURSE.lessons.find((l) => !progress.done[l.id]);
+  if (lesson) return { item: lesson, label: itemState(lesson) === "partial" ? "Продолжить" : "Следующий урок" };
+  const p = COURSE.practice.find((x) => !progress.done[x.id]);
+  return p ? { item: p, label: "Следующая задача" } : null;
+}
+
+/* ---------- year plan: dates are local, months 0-based ---------- */
+const PLAN = [
+  { n: 1, from: [2026, 11, 12], to: [2027, 0, 31], title: "Основы Python", lessons: ["00", "08"], target: 20,
+    what: ["Уроки 00–08: значения, строки, условия, циклы, списки, функции, словари, сортировка",
+      "С урока 07 — одна лёгкая задача в день (раздел «Задачи» здесь, потом LeetCode Easy)",
+      "Каждый пример набираю руками, AI выключен"],
+    gate: "Простую функцию пишу сам без подсказок, 20 easy-задач решены" },
+  { n: 2, from: [2027, 1, 1], to: [2027, 2, 31], title: "Паттерны задач", lessons: ["09", "15"], target: 60,
+    what: ["Уроки 09–15: два указателя, окно, стек, рекурсия, классы, деревья, бинарный поиск, куча, графы",
+      "После каждого урока — 5–8 задач на его тему",
+      "В конце марта первый пробный OA: 2 задачи, 90 минут, без остановки"],
+    gate: "60 задач. Easy — за 20 минут. Пробный OA сделан" },
+  { n: 3, from: [2027, 3, 1], to: [2027, 4, 31], title: "Medium и пробные OA", target: 100,
+    what: ["Задачи medium: префиксные суммы, интервалы, перебор с возвратом, простое DP",
+      "Каждую субботу пробный OA под таймер",
+      "Решаю вслух, как перед интервьюером: сначала идея словами, потом код",
+      "Истории для Leadership Principles"],
+    gate: "100 задач. Пробный OA сдан 2/2 в трёх попытках из четырёх" },
+  { n: 4, from: [2027, 5, 1], to: [2027, 7, 31], title: "Читать и объяснять свой код", target: 130,
+    what: ["Уровень 2 курса (уроки 16–27): модули, файлы, исключения, pytest, генераторы, SQLite, потоки",
+      "Читаю aiforme/core/ и объясняю каждую строку — на собеседовании спросят про мои проекты",
+      "Проекты P1–P2 с нуля: список дел с тестами, шина событий на SQLite",
+      "Поддержка формы: 3–4 задачи в неделю"],
+    gate: "Объясняю aiforme/core/ без подсказок, P1 и P2 написаны сам" },
+  { n: 5, from: [2027, 8, 1], to: [2027, 11, 31], title: "Проекты с нуля и собеседования", target: 160,
+    what: ["P4: классификатор команд на scikit-learn, P5: API на FastAPI с CI — с нуля",
+      "Сложные medium: двумерное DP, графы",
+      "Пробные собеседования: 45 минут, задача + вопросы по проекту",
+      "Осенний сезон откликов: готов к любому техническому раунду"],
+    gate: "160+ задач, P4 и P5 готовы, могу пройти live coding" },
+];
+const toDate = ([y, m, d], end) => new Date(y, m, d, end ? 23 : 0, end ? 59 : 0);
+const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+const fmt = ([y, m, d]) => `${d} ${MONTHS[m]}${y !== 2027 ? " " + y : ""}`;
+function phaseNow() {
+  const t = new Date();
+  return PLAN.find((p) => t <= toDate(p.to, true)) || PLAN[PLAN.length - 1];
+}
+function solvedCount() {
+  return COURSE.practice.filter((p) => progress.done[p.id]).length + (progress.extra || 0);
+}
+function phaseLessons(p) {
+  if (!p.lessons) return null;
+  const ls = COURSE.lessons.filter((l) => l.num >= p.lessons[0] && l.num <= p.lessons[1]);
+  return { done: ls.filter((l) => progress.done[l.id]).length, total: ls.length };
+}
+const pbar = (a, b) => h("div", { class: "pbar", role: "img", "aria-label": `${a} из ${b}` },
+  h("span", { style: `width:${Math.min(100, b ? (a / b) * 100 : 0)}%` }));
+
+function renderPlan() {
+  setBar({ title: "План на год", back: true });
+  const now = phaseNow(), solved = solvedCount(), t = new Date();
+  const left = Math.max(0, Math.ceil((toDate(now.to, true) - t) / DAY));
+  const out = h("output", { "aria-live": "polite" }, progress.extra || 0);
+  const bump = (d) => { progress.extra = Math.max(0, (progress.extra || 0) + d); saveProgress(); renderPlan(); };
+
+  const cards = PLAN.map((p) => {
+    const state = p === now ? "now" : t > toDate(p.to, true) ? "past" : "";
+    const ls = phaseLessons(p);
+    return h("article", { class: "phase " + state, id: "phase-" + p.n },
+      h("div", { class: "when" }, h("b", null, `Этап ${p.n}`), h("span", null, `${fmt(p.from)} – ${fmt(p.to)}`),
+        state === "now" && h("span", { class: "chip accent" }, `сейчас · осталось ${left} ${plural(left, "день", "дня", "дней")}`),
+        state === "past" && h("span", { class: "chip" }, "прошёл")),
+      h("h3", null, p.title),
+      h("ul", null, p.what.map((w) => h("li", null, w))),
+      ls && h("div", { class: "goal" }, "Уроки: ", h("b", null, `${ls.done} из ${ls.total}`), pbar(ls.done, ls.total)),
+      h("div", { class: "goal" }, "Задач решено всего: ", h("b", null, `${solved} из ${p.target}`), pbar(solved, p.target)),
+      h("div", { class: "gate" }, h("b", null, "Этап пройден, когда: "), p.gate));
+  });
+
+  app.replaceChildren(
+    h("section", { class: "hero" },
+      h("div", { class: "eyebrow" }, "Цель: пройти кодинг-раунды Amazon"),
+      h("h1", null, `Этап ${now.n} из 5: ${now.title}`),
+      h("p", null, "OA — это 2 задачи за 70–90 минут на HackerRank без AI, потом live coding при интервьюере. Год разбит на пять этапов, каждый заканчивается проверкой."),
+      h("div", { class: "stats" }, h("span", null, h("b", null, solved), " задач решено"),
+        h("span", null, h("b", null, now.target), " — цель этапа"),
+        h("span", null, h("b", null, left), ` ${plural(left, "день", "дня", "дней")} до конца этапа`)),
+      h("a", { class: "next", href: "#phase-" + now.n, onclick: (e) => { e.preventDefault(); $("#phase-" + now.n).scrollIntoView({ behavior: "smooth" }); } },
+        h("span", { class: "num" }, now.n), h("span", { class: "t" }, h("small", null, "Текущий этап"), h("span", null, `до ${fmt(now.to)}`)),
+        h("span", { "aria-hidden": "true" }, "↓"))),
+    h("section", { class: "section" }, h("h2", null, "Задачи вне курса"),
+      h("div", { class: "phase" },
+        h("p", { class: "small muted", style: "margin:0 0 10px" }, "Решил задачу на LeetCode или HackerRank сам, без подсказок AI, — плюс один. Задачи из этого курса считаются сами."),
+        h("div", { class: "counter" },
+          h("button", { type: "button", "aria-label": "Минус одна", onclick: () => bump(-1) }, "−"), out,
+          h("button", { type: "button", "aria-label": "Плюс одна", onclick: () => bump(1) }, "+"),
+          h("span", { class: "muted" }, "задач")))),
+    h("section", { class: "section" }, h("h2", null, "Каждый день и каждую неделю"),
+      h("div", { class: "phase days" },
+        h("div", null, h("b", null, "Будни, 2 ч"), h("span", null, "часть урока + 1 задача + 10 минут повтора вчерашнего")),
+        h("div", null, h("b", null, "Суббота"), h("span", null, "с этапа 2 — пробный OA: 2 задачи, 90 минут, таймер")),
+        h("div", null, h("b", null, "Воскресенье"), h("span", null, "заново решаю с пустой функции всё, что не вышло за неделю")),
+        h("div", null, h("b", null, "Правило"), h("span", null, "задача засчитана, только если через 3 дня решена снова без подсказок")))),
+    h("section", { class: "section" }, h("h2", null, "Этапы"), ...cards),
+    h("div", { class: "note", style: "margin-top:24px" }, h("b", null, "Если ссылка на OA придёт раньше. "),
+      "Посмотри дедлайн в письме: обычно на тест даётся несколько дней, и у рекрутера можно попросить больше времени. Поэтому первые два этапа нельзя растягивать."),
+    h("footer", { class: "foot", id: "foot" }));
+  renderFoot();
+}
+
+function renderHome() {
+  setBar({});
+  const lessons = COURSE.lessons, total = lessons.length;
+  const doneLessons = lessons.filter((l) => progress.done[l.id]).length;
+  const allEx = [...lessons, ...COURSE.practice].reduce((a, it) => { const c = counts(it); return [a[0] + c.passed, a[1] + c.total]; }, [0, 0]);
+  const donePractice = COURSE.practice.filter((p) => progress.done[p.id]).length;
+  const next = nextItem();
+
+  const hero = h("section", { class: "hero" },
+    h("div", { class: "eyebrow" }, "Курс · уровень 1 из 3"),
+    h("h1", null, "Python с нуля"),
+    h("p", null, "От первой строчки до задач онлайн-теста Amazon, дальше — к коду AI For Me. Читаешь урок, пишешь функции прямо здесь, проверка запускает настоящий Python 3.12."),
+    h("div", { class: "meter", role: "img", style: `grid-template-columns: repeat(${total}, 1fr)`, "aria-label": `Пройдено уроков: ${doneLessons} из ${total}` },
+      lessons.map((l) => h("span", { class: itemState(l), title: l.num + " · " + l.title }))),
+    h("div", { class: "stats" },
+      h("span", null, h("b", null, doneLessons), ` из ${total} уроков`),
+      h("span", null, h("b", null, allEx[0]), ` из ${allEx[1]} упражнений`),
+      h("span", null, h("b", null, donePractice), ` из ${COURSE.practice.length} задач`)),
+    next && h("a", { class: "next" + (next.sun ? " sun" : ""), href: "#" + next.item.id },
+      h("span", { class: "num" }, next.item.num),
+      h("span", { class: "t" }, h("small", null, next.label), h("span", null, next.item.title)),
+      h("span", { "aria-hidden": "true" }, "→")),
+    (() => { const p = phaseNow(), s = solvedCount();
+      return h("a", { class: "plan-link", href: "#plan" },
+        h("span", { class: "t" }, h("small", null, `План на год · этап ${p.n} из 5 · до ${fmt(p.to)}`),
+          h("b", null, p.title), h("small", null, `задач решено ${s} из ${p.target}`)),
+        h("span", { "aria-hidden": "true" }, "→")); })());
+
+  const lessonRows = lessons.map((l) => {
+    const c = counts(l);
+    return h("a", { class: "row" + (progress.done[l.id] ? " done" : ""), href: "#" + l.id },
+      h("span", { class: "num" }, l.num),
+      h("span", { class: "t" }, h("b", null, l.title),
+        h("span", { class: "meta" }, l.hours && h("span", null, l.hours + " ч"),
+          c.total ? h("span", null, `${c.passed}/${c.total}`) : h("span", null, "без упражнений"), dots(l))),
+      stateChip(l) || h("span"));
+  });
+  const practiceRows = COURSE.practice.map((p) => h("a", { class: "row" + (progress.done[p.id] ? " done" : ""), href: "#" + p.id },
+    h("span", { class: "num" }, p.num),
+    h("span", { class: "t" }, h("b", null, p.title),
+      h("span", { class: "meta" }, p.level && h("span", null, p.level), p.minutes && h("span", null, "таймер " + p.minutes + " мин"))),
+    stateChip(p) || h("span")));
+  const docGroups = [["Курс и метод", COURSE.docs.filter((d) => !d.path.startsWith("notes/"))],
+    ["Заметки", COURSE.docs.filter((d) => d.path.startsWith("notes/"))]];
+
+  app.replaceChildren(hero,
+    h("section", { class: "section", id: "s-lessons" }, h("h2", null, "Уровень 1 · уроки"), h("div", { class: "list" }, lessonRows)),
+    h("div", { class: "note" }, h("b", null, "Уровни 2 и 3. "),
+      "Уроки 16–27 (читать код AI For Me) появятся, когда пройдешь урок 12. Проекты P1–P7 описаны в ",
+      h("a", { href: "#d-course-readme" }, "карте курса"), "."),
+    h("section", { class: "section", id: "s-practice" }, h("h2", null, "Задачи как на онлайн-тесте"),
+      h("div", { class: "list" }, practiceRows)),
+    h("section", { class: "section" }, h("h2", null, "Песочница"),
+      h("div", { class: "list" }, h("a", { class: "row", href: "#sandbox" }, h("span", { class: "num" }, "▶"),
+        h("span", { class: "t" }, h("b", null, "Свободный код"), h("span", { class: "meta" }, "попробовать пример из урока, print, что угодно")), h("span")))),
+    ...docGroups.map(([name, docs]) => h("section", { class: "section" }, h("h2", null, name),
+      h("div", { class: "list" }, docs.map((d) => h("a", { class: "row", href: "#" + d.id }, h("span", { class: "num" }, "§"),
+        h("span", { class: "t" }, h("b", null, d.title)), h("span")))))),
+    h("footer", { class: "foot", id: "foot" }));
+  renderFoot();
+}
+function renderFoot() {
+  const f = $("#foot");
+  if (!f) return;
+  f.textContent = Store.cloud
+    ? "Прогресс и твой код сохраняются в твоем аккаунте: открывай курс с телефона или компьютера, все на месте."
+    : "Прогресс и код сохраняются только в этом браузере. Открой курс через claude.ai под своим аккаунтом, чтобы они были и на телефоне, и на компьютере.";
+}
+
+function lessonTitle(item) { return item.num + " · " + item.title; }
+
+async function renderItem(item, tab) {
+  const hasEx = !!item.ex;
+  const c = counts(item);
+  const tabs = item.kind === "lesson" && hasEx ? [
+    h("a", { href: "#" + item.id, "aria-current": tab !== "ex" ? "page" : null }, "Урок"),
+    h("a", { href: "#" + item.id + "-ex", "aria-current": tab === "ex" ? "page" : null, id: "tab-ex" }, `Упражнения ${c.passed}/${c.total}`),
+  ] : null;
+  setBar({ title: lessonTitle(item), back: true, tabs });
+
+  if (item.kind === "lesson" && tab !== "ex") {
+    const idx = COURSE.lessons.indexOf(item), nextL = COURSE.lessons[idx + 1];
+    const after = h("div", { class: "after" });
+    if (hasEx) after.append(h("a", { class: "btn primary", href: "#" + item.id + "-ex" }, "К упражнениям →"));
+    else after.append(doneButton(item), nextL && h("a", { class: "btn", href: "#" + nextL.id }, "Следующий урок →"));
+    after.append(h("a", { class: "btn", href: "#sandbox" }, "Песочница"));
+    app.replaceChildren(
+      h("div", { class: "lesson-head" }, h("span", { class: "num" }, item.num), h("h1", null, item.title)),
+      renderMd(item.md, item.path, { dropTitle: true }), after);
+    return;
+  }
+
+  Py.boot().catch(() => {});
+  const d = await getDrafts(item.id);
+  const head = item.kind === "practice"
+    ? [h("div", { class: "lesson-head" }, h("span", { class: "num" }, item.num), h("h1", null, item.title)),
+       h("div", { class: "actions" }, item.level && h("span", { class: "chip" }, item.level), timerControl(item)),
+       renderMd(item.md, "practice/" + item.num + ".py"),
+       h("p", { class: "small muted" }, "Сначала на бумаге: перескажи условие, реши пример руками, опиши шаги словами. Застрял после таймера — ",
+         h("a", { href: "#d-method-how-to-solve-a-problem" }, "лестница подсказок"), ", по одной ступеньке. Правила тренировки — в ",
+         h("a", { href: "#d-practice-readme" }, "заметке"), ".")]
+    : [h("p", { class: "small muted" }, "Каждая функция проверяется отдельно. Пиши без подсказок AI: застрял — вернись к тексту урока. ",
+         h("span", { class: "hide-touch" }, "Ctrl+Enter — проверить."))];
+  const firstOpen = item.ex.exercises.find((e) => !isPassed(progress.status[exKey(item.id, e.name)]));
+  const cards = item.ex.exercises.map((ex) => exerciseCard(item, ex, d, ex === firstOpen || item.ex.exercises.length === 1));
+  const finish = h("div", { id: "finish" });
+  app.replaceChildren(...head, h("div", { class: "stack" }, cards), finish);
+  renderFinish(item);
+}
+
+function exerciseCard(item, ex, d, open) {
+  const k = exKey(item.id, ex.name);
+  const chipBox = h("span", null, statusChip(progress.status[k]));
+  const out = h("pre", { class: "out", hidden: true, "aria-live": "polite" });
+  let running = false;
+  const checkBtn = h("button", { class: "btn primary", type: "button" }, "Проверить");
+  const stopBtn = h("button", { class: "btn", type: "button", hidden: true }, "Стоп");
+  const editor = makeEditor(d.code[ex.name] ?? ex.stub, {
+    label: "Код функции " + ex.name,
+    onInput: (v) => { d.code[ex.name] = v; saveDraftSoon(item.id); },
+    onRun: () => run(),
+  });
+  async function run() {
+    if (running) return;
+    running = true; checkBtn.disabled = true; stopBtn.hidden = false;
+    out.hidden = false; out.replaceChildren();
+    const clearWaiting = showWaiting(out);
+    let res;
+    try {
+      res = await Py.exec({ type: "check", spec: JSON.stringify(item.ex), drafts: JSON.stringify(d.code), target: ex.name },
+        (t, s) => { clearWaiting(); writeOut(out, t, s); }, 20000);
+    } catch (e) { res = { status: "error", message: "Не удалось загрузить Python: " + e.message }; }
+    clearWaiting();
+    if (res.status === "timeout") writeOut(out, "\nОстановлено через 20 секунд: похоже на бесконечный цикл.\n", "err");
+    if (res.status === "stopped") writeOut(out, "\nОстановлено.\n", "err");
+    if (res.status === "error") writeOut(out, (res.message || "Ошибка") + "\n", "err");
+    const st = { pass: "pass", slow: "slow", fail: "fail", timeout: "fail" }[res.status];
+    if (st || res.status === "todo") {
+      if (res.status === "todo") delete progress.status[k]; else progress.status[k] = st;
+      const c = counts(item);
+      if (c.passed === c.total && c.total && !progress.done[item.id]) progress.done[item.id] = Date.now();
+      saveProgress();
+      chipBox.replaceChildren(statusChip(progress.status[k]));
+      const tabEx = $("#tab-ex");
+      if (tabEx) tabEx.textContent = `Упражнения ${c.passed}/${c.total}`;
+      renderFinish(item);
+    }
+    running = false; checkBtn.disabled = false; stopBtn.hidden = true;
+  }
+  checkBtn.addEventListener("click", run);
+  stopBtn.addEventListener("click", () => Py.stop("stopped"));
+  const reset = confirmButton("Сбросить", "Вернуть пустую заготовку?", () => {
+    editor.ta.value = ex.stub; d.code[ex.name] = ex.stub; saveDraftSoon(item.id); editor.grow();
+  });
+  return h("details", { class: "ex", open: open || null },
+    h("summary", null, h("span", { class: "name" }, ex.name), chipBox),
+    h("div", { class: "ex-body" },
+      ex.doc && h("p", { class: "ex-doc" }, ex.doc),
+      editor.el,
+      h("div", { class: "actions" }, checkBtn, stopBtn, h("span", { class: "grow" }), reset),
+      out));
+}
+
+function confirmButton(label, question, action) {
+  const box = h("span", { class: "confirm" });
+  const ask = () => box.replaceChildren(h("span", { class: "muted" }, question),
+    h("button", { class: "btn danger", type: "button", onclick: () => { action(); idle(); } }, "Да"),
+    h("button", { class: "btn", type: "button", onclick: idle }, "Нет"));
+  const idle = () => box.replaceChildren(h("button", { class: "btn", type: "button", onclick: ask }, label));
+  idle();
+  return box;
+}
+function doneButton(item) {
+  if (progress.done[item.id]) return h("span", { class: "chip ok" }, "Урок пройден");
+  return h("button", { class: "btn primary", type: "button", onclick: () => { progress.done[item.id] = Date.now(); saveProgress(); render(); } },
+    "Отметить урок пройденным");
+}
+
+function renderFinish(item) {
+  const box = $("#finish");
+  if (!box) return;
+  const c = counts(item);
+  const list = item.kind === "lesson" ? COURSE.lessons : COURSE.practice;
+  const nxt = list[list.indexOf(item) + 1];
+  const parts = [];
+  if (c.passed === c.total) {
+    parts.push(h("div", { class: "note" }, h("b", null, item.kind === "lesson" ? "Все упражнения решены. " : "Решено. "),
+      item.kind === "lesson"
+        ? "Урок пройден, когда ты еще и отвечаешь вслух на вопросы «Проверь себя» без подсказки. Через 3 дня — повтор с пустых функций."
+        : "Запиши разбор в problems/. Повтор с пустой функции — завтра и через 3 дня."));
+  }
+  const review = confirmButton(item.kind === "lesson" ? "Начать повтор" : "Решить заново",
+    "Стереть все решения и начать с пустых функций?", async () => {
+      const d = await getDrafts(item.id);
+      for (const ex of item.ex.exercises) { d.code[ex.name] = ex.stub; delete progress.status[exKey(item.id, ex.name)]; }
+      if (progress.done[item.id]) progress.reviews[item.id] = (progress.reviews[item.id] || 0) + 1;
+      delete progress.done[item.id];
+      d.updatedAt = Date.now(); Store.save("code-" + item.id, d);
+      saveProgress(); render();
+    });
+  parts.push(h("div", { class: "after" }, nxt && h("a", { class: "btn" + (c.passed === c.total ? " primary" : ""), href: "#" + nxt.id },
+    (item.kind === "lesson" ? "Следующий урок" : "Следующая задача") + " →"), review));
+  box.replaceChildren(h("div", { class: "section" }, ...parts));
+}
+
+/* practice timer: one at a time, survives a reload on this device */
+function timerState() { try { return JSON.parse(localStorage.getItem("pyc:timer")) || null; } catch (e) { return null; } }
+function timerControl(item) {
+  const box = h("span", { class: "actions" });
+  const draw = () => {
+    const t = timerState();
+    if (t && t.id === item.id) {
+      box.replaceChildren(h("button", { class: "btn", type: "button", onclick: () => {
+        try { localStorage.removeItem("pyc:timer"); } catch (e) { /* ignore */ } draw(); tickTimerChip(); } }, "Сбросить таймер"));
+    } else if (item.minutes) {
+      box.replaceChildren(h("button", { class: "btn primary", type: "button", onclick: () => {
+        try { localStorage.setItem("pyc:timer", JSON.stringify({ id: item.id, endAt: Date.now() + item.minutes * 60000 })); } catch (e) { /* ignore */ }
+        draw(); tickTimerChip(); } }, `Таймер ${item.minutes}:00`));
+    }
+  };
+  draw();
+  return box;
+}
+function tickTimerChip() {
+  const chip = $("#timer-chip"), t = timerState();
+  if (!t) { chip.hidden = true; return; }
+  const left = Math.round((t.endAt - Date.now()) / 1000);
+  const item = ITEMS[t.id];
+  chip.hidden = false;
+  chip.className = "chip timer " + (left <= 0 ? "fail" : left < 300 ? "sun" : "accent");
+  const mm = Math.floor(Math.abs(left) / 60), ss = String(Math.abs(left) % 60).padStart(2, "0");
+  chip.textContent = (item ? item.num + " · " : "") + (left <= 0 ? "время вышло" : `${mm}:${ss}`);
+}
+
+async function renderSandbox() {
+  setBar({ title: "Песочница", back: true });
+  Py.boot().catch(() => {});
+  const saved = await Store.load("sandbox");
+  const state = saved || { code: "# Пиши что угодно и жми «Запустить».\nnums = [3, 1, 4, 1, 5]\nprint(sorted(nums))\nprint(sum(nums) / len(nums))\n", updatedAt: 0 };
+  let timer = null;
+  const out = h("pre", { class: "out", hidden: true, "aria-live": "polite" });
+  const runBtn = h("button", { class: "btn primary", type: "button" }, "Запустить");
+  const stopBtn = h("button", { class: "btn", type: "button", hidden: true, onclick: () => Py.stop("stopped") }, "Стоп");
+  const editor = makeEditor(state.code, {
+    label: "Код в песочнице",
+    onInput: (v) => { state.code = v; clearTimeout(timer); timer = setTimeout(() => { state.updatedAt = Date.now(); Store.save("sandbox", state); }, 1000); },
+    onRun: () => run(),
+  });
+  async function run() {
+    runBtn.disabled = true; stopBtn.hidden = false; out.hidden = false; out.replaceChildren();
+    const clearWaiting = showWaiting(out);
+    let res;
+    try { res = await Py.exec({ type: "run", code: editor.ta.value }, (t, s) => { clearWaiting(); writeOut(out, t, s); }, 20000); }
+    catch (e) { res = { status: "error", message: "Не удалось загрузить Python: " + e.message }; }
+    clearWaiting();
+    if (res.status === "timeout") writeOut(out, "\nОстановлено через 20 секунд: похоже на бесконечный цикл.\n", "err");
+    if (res.status === "stopped") writeOut(out, "\nОстановлено.\n", "err");
+    if (res.status === "error") writeOut(out, (res.message || "Ошибка") + "\n", "err");
+    if (!out.textContent) out.append(h("span", { class: "info" }, "(ничего не напечатано: в файле результат нужно выводить через print)\n"));
+    runBtn.disabled = false; stopBtn.hidden = true;
+  }
+  runBtn.addEventListener("click", run);
+  app.replaceChildren(h("div", { class: "stack" },
+    h("p", { class: "small muted" }, "Как файл .py: выполняется сверху вниз, видно только то, что напечатано через print. input() здесь не работает."),
+    editor.el, h("div", { class: "actions" }, runBtn, stopBtn), out));
+}
+
+function renderDoc(doc) {
+  setBar({ title: doc.title, back: true });
+  app.replaceChildren(renderMd(doc.md, doc.path));
+}
+
+/* ---------- router ---------- */
+function render() {
+  if (!COURSE) return;
+  const hash = decodeURIComponent(location.hash.slice(1));
+  const m = hash.match(/^(l\d\d)(-ex)?$/);
+  if (m && ITEMS[m[1]]) { saveLast(m[1]); return renderItem(ITEMS[m[1]], m[2] ? "ex" : "text"); }
+  if (/^p\d\d$/.test(hash) && ITEMS[hash]) { saveLast(hash); return renderItem(ITEMS[hash], "ex"); }
+  if (hash === "sandbox") return renderSandbox();
+  if (hash === "plan") return renderPlan();
+  if (ITEMS[hash] && ITEMS[hash].kind === "doc") return renderDoc(ITEMS[hash]);
+  renderHome();
+}
+function saveLast(id) { if (progress.last !== id) { progress.last = id; Store.localSet("progress", progress); } }
+window.addEventListener("hashchange", async () => {
+  const now = location.hash || "#home";
+  if (visited.length > 1 && visited[visited.length - 2] === now) visited.pop(); else visited.push(now);
+  await render();
+  if (pendingAnchor) { scrollToAnchor(pendingAnchor); pendingAnchor = null; } else window.scrollTo(0, 0);
+});
+
+async function start() {
+  Store.init();
+  progress = Object.assign({ status: {}, done: {}, reviews: {}, updatedAt: 0 }, Store.localGet("progress") || {});
+  try {
+    const r = await fetch("course.json");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    COURSE = await r.json();
+  } catch (e) {
+    app.replaceChildren(h("p", null, "Не удалось загрузить уроки: " + e.message + ". Обнови страницу."));
+    return;
+  }
+  for (const l of COURSE.lessons) { l.kind = "lesson"; ITEMS[l.id] = l; BY_PATH[l.path] = l.id; }
+  for (const p of COURSE.practice) { p.kind = "practice"; ITEMS[p.id] = p; }
+  for (const d of COURSE.docs) { d.kind = "doc"; ITEMS[d.id] = d; BY_PATH[d.path] = d.id; }
+  visited.push(location.hash || "#home");
+  render();
+  setInterval(tickTimerChip, 1000); tickTimerChip();
+  const cloud = await Store.load("progress");                // the account's copy, once the viewer answers
+  if (cloud && (cloud.updatedAt || 0) > (progress.updatedAt || 0)) {
+    progress = Object.assign({ status: {}, done: {}, reviews: {} }, cloud);
+    const hash = location.hash.slice(1);
+    if (!hash || hash === "home") render();                 // never redraw under the editor someone is typing in
+  }
+  renderFoot();
+}
+if (matchMedia("(pointer: coarse)").matches) document.documentElement.classList.add("touch");
+document.head.append(h("style", null, ".touch .hide-touch { display: none; }"));
+start();
+</script>
