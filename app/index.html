@@ -1,5 +1,5 @@
 <title>Python с нуля</title>
-<meta name="claude:search" content="Курс Python с нуля для подготовки к кодинг-собеседованию: уроки, упражнения с автопроверкой в браузере и задачи под таймер, как на онлайн-тесте. Есть план на год из пяти этапов с прогрессом и счётчиком решённых задач. Похоже на учебное приложение вроде LeetCode с уроками.">
+<meta name="claude:search" content="Курс Python с нуля для подготовки к кодинг-собеседованию: уроки, упражнения с автопроверкой в браузере и задачи под таймер, как на онлайн-тесте. На вопросы для самопроверки можно ответить письменно или голосом, получить оценку от Claude и открыть эталонный ответ. Есть план на год из пяти этапов с прогрессом и счётчиком решённых задач. Похоже на учебное приложение вроде LeetCode с уроками.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -205,6 +205,19 @@ textarea.code { display: block; width: 100%; min-height: 120px; resize: vertical
 .out .fail, .out .err { color: var(--fail); }
 .out .todo, .out .info { color: var(--muted); }
 .out .sum { font-weight: 600; }
+.qa { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 16px; }
+.qa .ex > summary .name { font-family: var(--f-body); font-weight: 600; white-space: normal; }
+.qa .ex > summary .name code { font-size: .9em; }
+textarea.answer { display: block; width: 100%; min-height: 96px; resize: vertical; padding: 10px 12px; font: inherit;
+  font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; }
+textarea.answer:focus { border-color: var(--accent); outline: none; }
+.partial { margin: 0; font-size: 14px; color: var(--muted); font-style: italic; }
+.grade { margin: 0; padding: 12px 14px; border-radius: 9px; background: var(--surface-2); white-space: pre-wrap;
+  font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.ref { padding: 12px 14px; border-radius: 9px; border: 1px dashed var(--line); }
+.ref > .prose { font-size: 15.5px; }
+.ref > .prose :last-child { margin-bottom: 0; }
+.btn.rec { color: var(--fail); border-color: var(--fail); }
 .confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
 .timer { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 footer.foot { margin-top: 40px; font-size: 13px; color: var(--muted); }
@@ -870,9 +883,11 @@ async function renderItem(item, tab) {
     if (hasEx) after.append(h("a", { class: "btn primary", href: "#" + item.id + "-ex" }, "К упражнениям →"));
     else after.append(doneButton(item), nextL && h("a", { class: "btn", href: "#" + nextL.id }, "Следующий урок →"));
     after.append(h("a", { class: "btn", href: "#sandbox" }, "Песочница"));
+    const prose = renderMd(item.md, item.path, { dropTitle: true });
     app.replaceChildren(
       h("div", { class: "lesson-head" }, h("span", { class: "num" }, item.num), h("h1", null, item.title)),
-      renderMd(item.md, item.path, { dropTitle: true }), after);
+      prose, after);
+    attachQA(prose, item);
     return;
   }
 
@@ -945,6 +960,154 @@ function exerciseCard(item, ex, d, open) {
       editor.el,
       h("div", { class: "actions" }, checkBtn, stopBtn, h("span", { class: "grow" }), reset),
       out));
+}
+
+/* ---------- "Проверь себя": your answer, Claude's grade, the reference answer ---------- */
+const AI = { sample: null, dict: null, target: null };
+(async () => {
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const [s, d] = await Promise.all([window.claude.use("sample"), window.claude.use("dictation")]);
+    AI.sample = s; AI.dict = d;
+    if (d) {
+      d.onPartial(({ text }) => AI.target && AI.target.partial(text));
+      d.onFinal(({ text }) => AI.target && AI.target.final(text));
+      d.onState(({ state }) => AI.target && AI.target.state(state));
+    }
+    document.querySelectorAll("[data-needs]").forEach((el) => { el.hidden = !AI[el.dataset.needs]; });
+  } catch (e) { /* typing and reference answers still work */ }
+})();
+
+const answerStore = {};
+async function getAnswers(id) {
+  if (!answerStore[id]) {
+    const loaded = await Store.load("answers-" + id);
+    answerStore[id] = answerStore[id] || loaded || { a: {}, g: {}, updatedAt: 0 };
+  }
+  return answerStore[id];
+}
+const answerTimers = {};
+function saveAnswers(id, now) {
+  clearTimeout(answerTimers[id]);
+  const go = () => { answerStore[id].updatedAt = Date.now(); Store.save("answers-" + id, answerStore[id]); };
+  if (now) go(); else answerTimers[id] = setTimeout(go, 800);
+}
+
+function gradePrompt(item, qa, answer) {
+  return `Ты строгий, но доброжелательный экзаменатор по Python. Ученик учит Python с нуля, чтобы пройти кодинг-собеседование.
+Это урок ${item.num} «${item.title}». Оцени его ответ на вопрос для самопроверки.
+
+ВОПРОС:
+${qa.q}
+
+ЭТАЛОННЫЙ ОТВЕТ (строка «Главное» — обязательный минимум для полного балла):
+${qa.a}
+
+ОТВЕТ УЧЕНИКА (мог быть надиктован голосом — опечатки, пунктуацию и стиль не оценивай):
+${answer}
+
+Правила оценки:
+- Шкала 0–10. Без лести и без завышения. 10 — всё из «Главное» сказано верно своими словами.
+- Фактическая ошибка снимает много баллов, даже если остальное верно.
+- Если на вопрос «почему» ответ пересказывает условие («потому что так работает», «потому что нужен print») и не называет механизм — не больше 3.
+- Не требуй деталей сверх эталона: уровень — ученик, а не эксперт.
+- Пропущенная часть вопроса (например, «когда что удобнее») — заметный минус.
+
+Ответь по-русски, простым текстом без Markdown и без вступлений, строго в этом виде (пустые пункты пропускай):
+Оценка: N/10
+Верно: ...
+Ошибки: ...
+Не хватает: ...
+Как сказать лучше: (2–3 предложения — сильный ответ своими словами)`;
+}
+
+async function attachQA(prose, item) {
+  if (!item.qa || !item.qa.length) return;
+  const head = prose.querySelector("#s-" + slug("Проверь себя"));
+  const list = head && head.nextElementSibling && head.nextElementSibling.tagName === "UL" ? head.nextElementSibling : null;
+  if (!list) return;
+  const box = h("div", { class: "qa" },
+    h("p", { class: "small muted", style: "margin:0" }, "Сначала ответь сам — письменно или голосом. Потом «Оценить»: Claude сравнит с эталоном и поставит балл. Эталон открывай в конце."));
+  list.replaceWith(box);
+  const saved = await getAnswers(item.id);
+  item.qa.forEach((qa, i) => box.append(qaCard(item, qa, i, saved)));
+}
+
+function gradeChip(g) {
+  if (!g || g.score == null) return null;
+  const cls = g.score >= 8 ? "ok" : g.score >= 5 ? "sun" : "fail";
+  return h("span", { class: "chip " + cls }, g.score + "/10");
+}
+
+function qaCard(item, qa, i, saved) {
+  const name = h("span", { class: "name" });
+  name.innerHTML = window.marked ? marked.parseInline(qa.q) : "";
+  if (!window.marked) name.textContent = qa.q;
+  const chipBox = h("span", null, gradeChip(saved.g[i]));
+  const ta = h("textarea", { class: "answer", rows: "4", "aria-label": "Твой ответ", placeholder: "Твой ответ своими словами…" });
+  ta.value = saved.a[i] || "";
+  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.max(96, ta.scrollHeight + 2) + "px"; };
+  ta.addEventListener("input", () => { saved.a[i] = ta.value; saveAnswers(item.id); grow(); });
+  const partial = h("p", { class: "partial", hidden: true });
+  const grade = h("div", { class: "grade", hidden: !saved.g[i], "aria-live": "polite" }, saved.g[i] ? saved.g[i].text : "");
+
+  const mic = h("button", { class: "btn", type: "button", "data-needs": "dict", hidden: !AI.dict }, "Надиктовать");
+  let listening = false;
+  const target = {
+    partial: (t) => { partial.hidden = !t; partial.textContent = t; },
+    final: (t) => { if (!t) return; ta.value = (ta.value.trim() ? ta.value.trimEnd() + " " : "") + t.trim();
+      ta.dispatchEvent(new Event("input")); partial.hidden = true; },
+    state: (s) => { listening = s === "listening"; mic.textContent = listening ? "Стоп" : "Надиктовать";
+      mic.classList.toggle("rec", listening); if (!listening) { partial.hidden = true; if (AI.target === target) AI.target = null; } },
+  };
+  mic.addEventListener("click", () => {
+    if (!AI.dict) return;
+    if (listening && AI.target === target) { AI.dict.stop().catch(() => {}); return; }
+    AI.target = target;
+    AI.dict.start().catch((e) => {
+      target.state("idle");
+      if (e && e.code === "not_granted") { AI.dict = null; document.querySelectorAll('[data-needs="dict"]').forEach((b) => { b.hidden = true; }); }
+    });
+  });
+
+  const gradeBtn = h("button", { class: "btn primary", type: "button", "data-needs": "sample", hidden: !AI.sample }, "Оценить");
+  let ctrl = null;
+  gradeBtn.addEventListener("click", async () => {
+    if (!AI.sample) return;
+    const answer = ta.value.trim();
+    grade.hidden = false;
+    if (answer.length < 3) { grade.textContent = "Сначала напиши или надиктуй свой ответ."; return; }
+    if (ctrl) ctrl.abort();
+    ctrl = new AbortController();
+    gradeBtn.disabled = true;
+    grade.textContent = "Claude читает ответ…";
+    try {
+      const res = await AI.sample(gradePrompt(item, qa, answer), { modelTier: "default", cache: false, signal: ctrl.signal,
+        onText: ({ text }) => { if (text) grade.textContent = text; } });
+      const text = (res.text || "").trim();
+      grade.textContent = text;
+      const m = text.match(/Оценка:\s*(\d+(?:[.,]\d+)?)\s*\/\s*10/);
+      saved.g[i] = { score: m ? Math.round(parseFloat(m[1].replace(",", "."))) : null, text, at: Date.now() };
+      saveAnswers(item.id, true);
+      chipBox.replaceChildren(gradeChip(saved.g[i]) || "");
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      if (e && e.code === "not_granted") { grade.textContent = "Проверка через Claude не разрешена — открой эталон и сравни сам."; AI.sample = null;
+        document.querySelectorAll('[data-needs="sample"]').forEach((b) => { b.hidden = true; }); }
+      else if (e && e.code === "rate_limited") grade.textContent = "Слишком много проверок подряд. Подожди минуту и нажми ещё раз.";
+      else grade.textContent = "Не получилось оценить: " + ((e && e.message) || "ошибка") + ". Попробуй ещё раз.";
+    } finally { gradeBtn.disabled = false; }
+  });
+
+  const ref = h("div", { class: "ref", hidden: true }, renderMd(qa.a, item.path));
+  const refBtn = h("button", { class: "btn", type: "button" }, "Показать ответ");
+  refBtn.addEventListener("click", () => { ref.hidden = !ref.hidden; refBtn.textContent = ref.hidden ? "Показать ответ" : "Скрыть ответ"; });
+
+  const card = h("details", { class: "ex" },
+    h("summary", null, name, chipBox),
+    h("div", { class: "ex-body" }, ta, partial, h("div", { class: "actions" }, gradeBtn, mic, h("span", { class: "grow" }), refBtn), grade, ref));
+  card.addEventListener("toggle", () => { if (card.open) grow(); });
+  return card;
 }
 
 function confirmButton(label, question, action) {

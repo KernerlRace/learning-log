@@ -114,17 +114,39 @@ def doc_title(md: str, fallback: str) -> str:
     return m.group(1).strip() if m else fallback
 
 
+def lesson_questions(md: str) -> list[str]:
+    """The bullets of a lesson's "## Проверь себя" section."""
+    section = re.search(r"^## Проверь себя\s*\n(.*?)(?=^## |\Z)", md, flags=re.M | re.S)
+    return [line[2:].strip() for line in section.group(1).splitlines() if line.startswith("- ")] if section else []
+
+
+def parse_answers(path: Path) -> dict[str, list[dict]]:
+    """course/answers.md: "## NN" per lesson, "### question" per question, the answer below it."""
+    answers: dict[str, list[dict]] = {}
+    for block in re.split(r"^## ", path.read_text(encoding="utf-8"), flags=re.M)[1:]:
+        num, _, body = block.partition("\n")
+        items = re.split(r"^### ", body, flags=re.M)[1:]
+        answers[num.strip()] = [{"q": item.partition("\n")[0].strip(), "a": item.partition("\n")[2].strip()}
+                                for item in items]
+    return answers
+
+
 def build() -> dict:
     course = ROOT / "course"
     hours = lesson_hours((course / "README.md").read_text(encoding="utf-8"))
+    answers = parse_answers(course / "answers.md")
     lessons = []
     for md_path in sorted(course.glob("[0-9][0-9]-*.md")):
         num = md_path.name[:2]
         md = md_path.read_text(encoding="utf-8")
         ex_path = course / f"{num}_exercises.py"
         title = re.sub(r"^\d\d\.\s*", "", doc_title(md, md_path.stem))
+        qa = answers.get(num, [])
+        questions = lesson_questions(md)
+        assert [x["q"] for x in qa] == questions, (
+            f"answers.md ## {num} questions differ from {md_path.name}:\n{[x['q'] for x in qa]}\n{questions}")
         lessons.append({"id": f"l{num}", "num": num, "title": title, "hours": hours.get(num, ""),
-                        "path": f"course/{md_path.name}", "md": md,
+                        "path": f"course/{md_path.name}", "md": md, "qa": qa,
                         "ex": parse_exercises(ex_path) if ex_path.exists() else None})
 
     practice_dir = ROOT / "practice"
