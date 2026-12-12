@@ -993,9 +993,13 @@ function saveAnswers(id, now) {
   if (now) go(); else answerTimers[id] = setTimeout(go, 800);
 }
 
-function gradePrompt(item, qa, answer) {
-  return `Ты строгий, но доброжелательный экзаменатор по Python. Ученик учит Python с нуля, чтобы пройти кодинг-собеседование.
-Это урок ${item.num} «${item.title}». Оцени его ответ на вопрос для самопроверки.
+function gradePrompt(item, qa, answer, i) {
+  // The question and a one-off id go first, so no two requests share a beginning and an old answer is never replayed.
+  const id = `${item.id}-q${i + 1}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  return `Проверка ${id}. Вопрос ${i + 1} урока ${item.num}: ${qa.q}
+
+Ты строгий, но доброжелательный экзаменатор по Python. Ученик учит Python с нуля, чтобы пройти кодинг-собеседование.
+Это урок ${item.num} «${item.title}». Оцени ответ ученика именно на этот вопрос — не на другие вопросы урока.
 
 ВОПРОС:
 ${qa.q}
@@ -1014,6 +1018,7 @@ ${answer}
 - Пропущенная часть вопроса (например, «когда что удобнее») — заметный минус.
 
 Ответь по-русски, простым текстом без Markdown и без вступлений, строго в этом виде (пустые пункты пропускай):
+Вопрос ${i + 1}
 Оценка: N/10
 Верно: ...
 Ошибки: ...
@@ -1082,9 +1087,15 @@ function qaCard(item, qa, i, saved) {
     gradeBtn.disabled = true;
     grade.textContent = "Claude читает ответ…";
     try {
-      const res = await AI.sample(gradePrompt(item, qa, answer), { modelTier: "default", cache: false, signal: ctrl.signal,
-        onText: ({ text }) => { if (text) grade.textContent = text; } });
-      const text = (res.text || "").trim();
+      // The reply must name this card's question; if it names another one, ask once more with a fresh prompt.
+      const ask = () => AI.sample(gradePrompt(item, qa, answer, i), { modelTier: "default", cache: false, signal: ctrl.signal,
+        onText: ({ text }) => { if (text) grade.textContent = text.replace(/^\s*Вопрос\s*\d*\s*\n?/, ""); } });
+      const forThis = (t) => { const q = t.match(/^\s*Вопрос\s*(\d+)/); return !!q && +q[1] === i + 1; };
+      let res = await ask();
+      if (!forThis(res.text || "")) { grade.textContent = "Ответ пришёл не на тот вопрос, спрашиваю ещё раз…"; res = await ask(); }
+      let text = (res.text || "").trim();
+      if (!forThis(text)) throw { message: "Claude ответил не на этот вопрос" };
+      text = text.replace(/^\s*Вопрос\s*\d+\s*\n?/, "");
       grade.textContent = text;
       const m = text.match(/Оценка:\s*(\d+(?:[.,]\d+)?)\s*\/\s*10/);
       saved.g[i] = { score: m ? Math.round(parseFloat(m[1].replace(",", "."))) : null, text, at: Date.now() };
