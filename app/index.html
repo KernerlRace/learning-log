@@ -120,6 +120,7 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.25; }
   border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
 .plan-link .t { flex: 1; min-width: 0; }
 .plan-link small { display: block; font-size: 12px; color: var(--muted); }
+.plan-link.due { border: 2px solid var(--accent); }
 .phase { padding: 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); }
 .phase.now { border: 2px solid var(--accent); }
 .phase.past { opacity: .75; }
@@ -218,6 +219,14 @@ textarea.answer:focus { border-color: var(--accent); outline: none; }
 .ref > .prose { font-size: 15.5px; }
 .ref > .prose :last-child { margin-bottom: 0; }
 .btn.rec { color: var(--fail); border-color: var(--fail); }
+.chips { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.tries { display: flex; flex-direction: column; gap: 10px; }
+.try { padding: 12px 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); }
+.try-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 14px; }
+.try-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+.try-a, .try-g { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+.try-g { color: var(--muted); }
+.qa-lesson { font-weight: 600; color: var(--fg); text-decoration: none; margin-top: 6px; }
 .confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
 .timer { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 footer.foot { margin-top: 40px; font-size: 13px; color: var(--muted); }
@@ -823,7 +832,18 @@ function renderHome() {
       return h("a", { class: "plan-link", href: "#plan" },
         h("span", { class: "t" }, h("small", null, `План на год · этап ${p.n} из 5 · до ${fmt(p.to)}`),
           h("b", null, p.title), h("small", null, `задач решено ${s} из ${p.target}`)),
-        h("span", { "aria-hidden": "true" }, "→")); })());
+        h("span", { "aria-hidden": "true" }, "→")); })(),
+    (() => { const sub = h("small", null, "твои ответы, разборы и повторение");
+      const link = h("a", { class: "plan-link", href: "#answers" },
+        h("span", { class: "t" }, h("small", null, "Проверь себя"), h("b", null, "Мои ответы"), sub),
+        h("span", { "aria-hidden": "true" }, "→"));
+      getAllAnswers().then((all) => {
+        let n = 0, due = 0;
+        for (const { item, saved } of all) item.qa.forEach((_, i) => { if (lastTry(saved, i)) { n++; if (qaDue(saved, i)) due++; } });
+        if (n) sub.textContent = `${n} ${plural(n, "вопрос", "вопроса", "вопросов")} · ` + (due ? `пора повторить: ${due}` : "повторять пока нечего");
+        if (due) link.classList.add("due");
+      }).catch(() => {});
+      return link; })());
 
   const lessonRows = lessons.map((l) => {
     const c = counts(l);
@@ -982,10 +1002,27 @@ const answerStore = {};
 async function getAnswers(id) {
   if (!answerStore[id]) {
     const loaded = await Store.load("answers-" + id);
-    answerStore[id] = answerStore[id] || loaded || { a: {}, g: {}, updatedAt: 0 };
+    const s = answerStore[id] || loaded || { a: {}, g: {}, updatedAt: 0 };
+    s.a = s.a || {}; s.g = s.g || {};
+    if (!s.h) {                                    // older saves kept only the last grade: make it the first try
+      s.h = {};
+      for (const i in s.g) if (s.g[i] && s.g[i].text) s.h[i] = [{ a: s.a[i] || "", score: s.g[i].score, text: s.g[i].text, at: s.g[i].at || Date.now() }];
+    }
+    answerStore[id] = s;
   }
   return answerStore[id];
 }
+function getAllAnswers() {
+  const ls = COURSE.lessons.filter((l) => l.qa && l.qa.length);
+  return Promise.all(ls.map(async (l) => ({ item: l, saved: await getAnswers(l.id) })));
+}
+
+/* Every graded try is kept in saved.h[i]. A question comes back for review a week after the last try,
+   or after 3 days if that try scored below 8. */
+const lastTry = (saved, i) => { const t = saved.h && saved.h[i]; return t && t.length ? t[t.length - 1] : null; };
+const reviewAt = (t) => t.at + ((t.score != null && t.score >= 8) ? 7 : 3) * DAY;
+const qaDue = (saved, i) => { const t = lastTry(saved, i); return !!t && Date.now() >= reviewAt(t); };
+const dayLabel = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
 const answerTimers = {};
 function saveAnswers(id, now) {
   clearTimeout(answerTimers[id]);
@@ -993,28 +1030,40 @@ function saveAnswers(id, now) {
   if (now) go(); else answerTimers[id] = setTimeout(go, 800);
 }
 
+// The lesson as the student read it, without its own question list and exercise footer.
+function lessonText(item) {
+  return (item.md || "").split(/^## Проверь себя/m)[0].trim();
+}
+
 function gradePrompt(item, qa, answer, i) {
   // The question and a one-off id go first, so no two requests share a beginning and an old answer is never replayed.
   const id = `${item.id}-q${i + 1}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   return `Проверка ${id}. Вопрос ${i + 1} урока ${item.num}: ${qa.q}
 
-Ты строгий, но доброжелательный экзаменатор по Python. Ученик учит Python с нуля, чтобы пройти кодинг-собеседование.
+Ты строгий, но честный экзаменатор по Python. Ученик учит Python с нуля, чтобы пройти кодинг-собеседование.
 Это урок ${item.num} «${item.title}». Оцени ответ ученика именно на этот вопрос — не на другие вопросы урока.
+
+ЧТО УЧЕНИК ПРОШЁЛ (текст урока — всё, что он знает к этому вопросу, плюс прошлые уроки):
+<<<
+${lessonText(item)}
+>>>
 
 ВОПРОС:
 ${qa.q}
 
-ЭТАЛОННЫЙ ОТВЕТ (строка «Главное» — обязательный минимум для полного балла):
+ЭТАЛОННЫЙ ОТВЕТ:
 ${qa.a}
 
 ОТВЕТ УЧЕНИКА (мог быть надиктован голосом — опечатки, пунктуацию и стиль не оценивай):
 ${answer}
 
 Правила оценки:
-- Шкала 0–10. Без лести и без завышения. 10 — всё из «Главное» сказано верно своими словами.
-- Фактическая ошибка снимает много баллов, даже если остальное верно.
+- Шкала 0–10. Без лести и без завышения. Балл ставь ТОЛЬКО по строке «Главное» эталона: если всё из неё сказано верно своими словами — 9–10, даже если остального эталона в ответе нет.
+- Всё в эталоне сверх «Главное» — бонус. За его отсутствие баллы не снимай и в «Не хватает» не пиши; можно упомянуть в «Как сказать лучше».
+- Не требуй того, чего нет в тексте урока выше. Если для ответа нужно додуматься до вывода из урока (например, сравнить два примера оттуда), это честно требовать, и в «Не хватает» укажи, из какого места урока это следовало.
+- Перед тем как писать «не назвал X», перечитай ответ ученика: вставленный вывод REPL или ошибка тоже считаются названными.
+- Фактическая ошибка снимает баллы, даже если остальное верно; объясни её через пример из урока, если он есть.
 - Если на вопрос «почему» ответ пересказывает условие («потому что так работает», «потому что нужен print») и не называет механизм — не больше 3.
-- Не требуй деталей сверх эталона: уровень — ученик, а не эксперт.
 - Пропущенная часть вопроса (например, «когда что удобнее») — заметный минус.
 
 Ответь по-русски, простым текстом без Markdown и без вступлений, строго в этом виде (пустые пункты пропускай):
@@ -1032,7 +1081,7 @@ async function attachQA(prose, item) {
   const list = head && head.nextElementSibling && head.nextElementSibling.tagName === "UL" ? head.nextElementSibling : null;
   if (!list) return;
   const box = h("div", { class: "qa" },
-    h("p", { class: "small muted", style: "margin:0" }, "Сначала ответь сам — письменно или голосом. Потом «Оценить»: Claude сравнит с эталоном и поставит балл. Эталон открывай в конце."));
+    h("p", { class: "small muted", style: "margin:0" }, "Сначала ответь сам — письменно или голосом. Потом «Оценить»: Claude сравнит с эталоном и поставит балл. Эталон открывай в конце. Все попытки сохраняются — на главной «Мои ответы»."));
   list.replaceWith(box);
   const saved = await getAnswers(item.id);
   item.qa.forEach((qa, i) => box.append(qaCard(item, qa, i, saved)));
@@ -1044,17 +1093,27 @@ function gradeChip(g) {
   return h("span", { class: "chip " + cls }, g.score + "/10");
 }
 
-function qaCard(item, qa, i, saved) {
+function qaCard(item, qa, i, saved, opts = {}) {
   const name = h("span", { class: "name" });
   name.innerHTML = window.marked ? marked.parseInline(qa.q) : "";
   if (!window.marked) name.textContent = qa.q;
-  const chipBox = h("span", null, gradeChip(saved.g[i]));
+  const chipBox = h("span", { class: "chips" });
+  const showChips = () => {
+    const t = lastTry(saved, i);
+    chipBox.replaceChildren(...[gradeChip(t), qaDue(saved, i) && h("span", { class: "chip accent" }, "повторить")].filter(Boolean));
+  };
+  showChips();
   const ta = h("textarea", { class: "answer", rows: "4", "aria-label": "Твой ответ", placeholder: "Твой ответ своими словами…" });
-  ta.value = saved.a[i] || "";
+  // Time to review and the box still holds the answer already graded: start from an empty box, from memory.
+  const last = lastTry(saved, i);
+  const fresh = qaDue(saved, i) && last && (saved.a[i] || "") === last.a;
+  ta.value = fresh ? "" : saved.a[i] || "";
+  if (fresh) ta.placeholder = "Ответь заново по памяти. Прошлые ответы — в «Мои попытки».";
   const grow = () => { ta.style.height = "auto"; ta.style.height = Math.max(96, ta.scrollHeight + 2) + "px"; };
-  ta.addEventListener("input", () => { saved.a[i] = ta.value; saveAnswers(item.id); grow(); });
+  ta.addEventListener("input", () => { saved.a[i] = ta.value; delete saved.g[i]; grade.hidden = true; saveAnswers(item.id); grow(); });
   const partial = h("p", { class: "partial", hidden: true });
-  const grade = h("div", { class: "grade", hidden: !saved.g[i], "aria-live": "polite" }, saved.g[i] ? saved.g[i].text : "");
+  const shown = !fresh && saved.g[i];
+  const grade = h("div", { class: "grade", hidden: !shown, "aria-live": "polite" }, shown ? saved.g[i].text : "");
 
   const mic = h("button", { class: "btn", type: "button", "data-needs": "dict", hidden: !AI.dict }, "Надиктовать");
   let listening = false;
@@ -1099,8 +1158,10 @@ function qaCard(item, qa, i, saved) {
       grade.textContent = text;
       const m = text.match(/Оценка:\s*(\d+(?:[.,]\d+)?)\s*\/\s*10/);
       saved.g[i] = { score: m ? Math.round(parseFloat(m[1].replace(",", "."))) : null, text, at: Date.now() };
+      saved.a[i] = answer;
+      (saved.h[i] = saved.h[i] || []).push({ a: answer, score: saved.g[i].score, text, at: saved.g[i].at });
       saveAnswers(item.id, true);
-      chipBox.replaceChildren(gradeChip(saved.g[i]) || "");
+      showChips(); showHistory();
     } catch (e) {
       if (e && e.name === "AbortError") return;
       if (e && e.code === "not_granted") { grade.textContent = "Проверка через Claude не разрешена — открой эталон и сравни сам."; AI.sample = null;
@@ -1114,11 +1175,82 @@ function qaCard(item, qa, i, saved) {
   const refBtn = h("button", { class: "btn", type: "button" }, "Показать ответ");
   refBtn.addEventListener("click", () => { ref.hidden = !ref.hidden; refBtn.textContent = ref.hidden ? "Показать ответ" : "Скрыть ответ"; });
 
-  const card = h("details", { class: "ex" },
+  // Past tries, newest first: what I answered, how it was graded. Next to the reference this shows what to fix.
+  const hist = h("div", { class: "tries", hidden: true });
+  const histBtn = h("button", { class: "btn", type: "button" });
+  const again = h("button", { class: "btn", type: "button" }, "Ответить заново");
+  const showHistory = () => {
+    const tries = (saved.h[i] || []).slice().reverse();
+    histBtn.hidden = again.hidden = !tries.length;
+    histBtn.textContent = (hist.hidden ? "Мои попытки" : "Скрыть попытки") + ` (${tries.length})`;
+    hist.replaceChildren(...tries.map((t, k) => h("div", { class: "try" },
+      h("div", { class: "try-head" }, h("b", null, `Попытка ${tries.length - k}`), h("span", { class: "muted" }, dayLabel(t.at)), gradeChip(t)),
+      h("div", { class: "try-label" }, "Мой ответ"), h("p", { class: "try-a" }, t.a || "—"),
+      h("div", { class: "try-label" }, "Разбор"), h("p", { class: "try-g" }, t.text))));
+  };
+  histBtn.addEventListener("click", () => { hist.hidden = !hist.hidden; showHistory(); });
+  again.addEventListener("click", () => {
+    ta.value = ""; saved.a[i] = ""; delete saved.g[i]; saveAnswers(item.id, true);
+    grade.hidden = true; ref.hidden = true; refBtn.textContent = "Показать ответ"; hist.hidden = true; showHistory();
+    ta.placeholder = "Ответь заново по памяти. Прошлые ответы — в «Мои попытки».";
+    grow(); ta.focus();
+  });
+  showHistory();
+
+  const card = h("details", { class: "ex", open: !!opts.open },
     h("summary", null, name, chipBox),
-    h("div", { class: "ex-body" }, ta, partial, h("div", { class: "actions" }, gradeBtn, mic, h("span", { class: "grow" }), refBtn), grade, ref));
+    h("div", { class: "ex-body" },
+      opts.showLesson && h("a", { class: "small muted", href: "#" + item.id }, `Урок ${item.num} · ${item.title}`),
+      ta, partial, h("div", { class: "actions" }, gradeBtn, mic, h("span", { class: "grow" }), refBtn), grade, ref,
+      h("div", { class: "actions" }, histBtn, again), hist));
   card.addEventListener("toggle", () => { if (card.open) grow(); });
   return card;
+}
+
+/* ---------- "Мои ответы": every question I've answered, the ones due for review on top ---------- */
+async function renderAnswers() {
+  setBar({ title: "Мои ответы", back: true });
+  app.replaceChildren(h("p", { class: "muted" }, "Загружаю ответы…"));
+  const all = await getAllAnswers();
+  if (location.hash !== "#answers") return;
+  const due = [], soon = [], byLesson = [];
+  let answered = 0, total = 0, sum = 0, scored = 0;
+  for (const { item, saved } of all) {
+    total += item.qa.length;
+    const mine = item.qa.map((qa, i) => ({ qa, i, t: lastTry(saved, i) })).filter((x) => x.t);
+    if (!mine.length) continue;
+    byLesson.push({ item, saved, mine });
+    for (const x of mine) {
+      answered++;
+      if (x.t.score != null) { sum += x.t.score; scored++; }
+      if (qaDue(saved, x.i)) due.push({ item, saved, ...x }); else soon.push(reviewAt(x.t));
+    }
+  }
+  const next = soon.length ? Math.min(...soon) : null;
+  const hero = h("section", { class: "hero" },
+    h("div", { class: "eyebrow" }, "Проверь себя · история"),
+    h("h1", null, "Мои ответы"),
+    h("p", null, "Здесь все вопросы, на которые ты отвечал: твой ответ, разбор Claude и эталон. Через неделю вопрос возвращается сюда — ответь по памяти и сравни с прошлой попыткой. Слабые (меньше 8) — через 3 дня."),
+    h("div", { class: "stats" },
+      h("span", null, h("b", null, answered), ` из ${total} вопросов`),
+      scored > 0 ? h("span", null, "средний балл ", h("b", null, (sum / scored).toFixed(1))) : null,
+      h("span", null, h("b", null, due.length), " пора повторить")));
+  const out = [hero];
+  if (!answered) out.push(h("div", { class: "note", style: "margin-top:16px" },
+    "Пока пусто. Открой урок, в конце раздел «Проверь себя»: ответь и нажми «Оценить» — попытка сохранится здесь."));
+  else if (due.length) out.push(h("section", { class: "section" }, h("h2", null, "Пора повторить"),
+    h("div", { class: "qa" }, due.map((d) => qaCard(d.item, d.qa, d.i, d.saved, { showLesson: true })))));
+  else out.push(h("div", { class: "note", style: "margin-top:16px" }, h("b", null, "Повторять пока нечего. "),
+    next ? `Следующий вопрос вернётся ${dayLabel(next)}.` : ""));
+  // Questions already listed above under "Пора повторить" are not repeated here.
+  const rest = byLesson.map((g) => ({ ...g, mine: g.mine.filter((x) => !qaDue(g.saved, x.i)) })).filter((g) => g.mine.length);
+  if (rest.length) out.push(h("section", { class: "section" }, h("h2", null, "Все ответы по урокам"),
+    ...rest.map(({ item, saved, mine }) => h("div", { class: "qa" },
+      h("a", { class: "qa-lesson", href: "#" + item.id }, `${item.num} · ${item.title}`),
+      mine.map((x) => qaCard(item, x.qa, x.i, saved))))));
+  out.push(h("footer", { class: "foot", id: "foot" }));
+  app.replaceChildren(...out);
+  renderFoot();
 }
 
 function confirmButton(label, question, action) {
@@ -1239,6 +1371,7 @@ function render() {
   if (/^p\d\d$/.test(hash) && ITEMS[hash]) { saveLast(hash); return renderItem(ITEMS[hash], "ex"); }
   if (hash === "sandbox") return renderSandbox();
   if (hash === "plan") return renderPlan();
+  if (hash === "answers") return renderAnswers();
   if (ITEMS[hash] && ITEMS[hash].kind === "doc") return renderDoc(ITEMS[hash]);
   renderHome();
 }
