@@ -1,5 +1,5 @@
 <title>Python с нуля</title>
-<meta name="claude:search" content="Курс от Python с нуля до ML Engineer: уроки, упражнения с автопроверкой в браузере, задачи под таймер, ML руками (метрики, градиентный спуск, backpropagation, attention). На вопросы можно ответить письменно или голосом и получить оценку. План на год из шести уровней по 3 часа в день: блоки на сегодня, проверки уровня, счётчики задач и заявок. Похоже на LeetCode с уроками и трекером учёбы.">
+<meta name="claude:search" content="Курс от Python с нуля до ML Engineer: уроки, упражнения с автопроверкой в браузере, задачи под таймер, ML руками (метрики, градиентный спуск, backpropagation, attention). На вопросы можно ответить письменно или голосом и получить оценку. План на год из шести уровней по 3 часа в день: таймер учёбы и перерывов, блоки на сегодня, проверки уровня, счётчики задач и заявок. Похоже на LeetCode с уроками и трекером учёбы.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -246,6 +246,17 @@ textarea.answer:focus { border-color: var(--accent); outline: none; }
 .qa-lesson { font-weight: 600; color: var(--fg); text-decoration: none; margin-top: 6px; }
 .confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
 .timer { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+#study-chip { text-decoration: none; }
+.study { margin-top: 18px; padding: 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); }
+.study.study-on { border: 2px solid var(--ok); }
+.study.study-break { border: 2px solid var(--sun); }
+.study .state { font-size: 14px; color: var(--muted); }
+.study .clock { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 44px; font-weight: 600; line-height: 1.2; }
+.study .hint { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.study .actions { margin-top: 14px; }
+.study .btn { min-height: 44px; }
+.study.study-on .btn { padding: 0 12px; }
+@media (max-width: 480px) { .bar-row:has(#study-chip:not([hidden])) #engine-text { display: none; } }
 footer.foot { margin-top: 40px; font-size: 13px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -256,6 +267,7 @@ footer.foot { margin-top: 40px; font-size: 13px; color: var(--muted); }
       <button class="icon-btn" id="back" type="button" aria-label="Назад" hidden>←</button>
       <div class="bar-title" id="title"><span class="brand">Python → ML</span></div>
       <span class="chip" id="timer-chip" hidden></span>
+      <a class="chip timer" id="study-chip" href="#home" hidden></a>
       <span class="chip" id="engine" title="Python в браузере"><span class="dot"></span><span id="engine-text">Python</span></span>
     </div>
     <nav class="tabs" id="tabs" hidden></nav>
@@ -806,7 +818,7 @@ function todaySection() {
   refresh();
   return h("section", { class: "section", id: "s-today" }, h("h2", null, "Сегодня · 3 часа"),
     h("div", { class: "phase" }, h("p", { class: "theme" }, weekTheme()), ...rows,
-      h("div", { class: "goal" }, "На этой неделе: ", total, " из 18 ч", bar)));
+      h("div", { class: "goal" }, "Блоков за неделю: ", total, " из 18 ч", bar)));
 }
 
 const pbar = (a, b) => h("div", { class: "pbar", role: "img", "aria-label": `${hoursText(a * 60)} из ${hoursText(b * 60)}` },
@@ -906,6 +918,7 @@ function renderHome() {
       h("span", null, h("b", null, doneLessons), ` из ${total} уроков`),
       h("span", null, h("b", null, allEx[0]), ` из ${allEx[1]} упражнений`),
       h("span", null, h("b", null, donePractice), ` из ${COURSE.practice.length} задач`)),
+    studyCard(),
     next && h("a", { class: "next" + (next.sun ? " sun" : ""), href: "#" + next.item.id },
       h("span", { class: "num" }, next.item.num),
       h("span", { class: "t" }, h("small", null, next.label), h("span", null, next.item.title)),
@@ -1380,6 +1393,125 @@ function renderFinish(item) {
   box.replaceChildren(h("div", { class: "section" }, ...parts));
 }
 
+/* ---------- study clock and break timer: one state in the account, so any device shows the same ----------
+   phase: idle | study | break; `at` is when the current stretch began, `until` is when the break ends.
+   `days` holds finished study seconds per day; breaks are not counted. */
+const STUDY_GOAL = 3 * 3600, STUDY_MAX = 4 * 3600, STUDY_NUDGE = 50 * 60;
+const newStudy = () => ({ phase: "idle", at: 0, until: 0, days: {}, updatedAt: 0 });
+let study = Object.assign(newStudy(), Store.localGet("study") || {});
+const clock = (sec) => {
+  const t = Math.max(0, Math.floor(sec)), hh = Math.floor(t / 3600), mm = Math.floor((t % 3600) / 60), ss = String(t % 60).padStart(2, "0");
+  return hh ? `${hh}:${String(mm).padStart(2, "0")}:${ss}` : `${mm}:${ss}`;
+};
+/* The running stretch, capped: a clock left on overnight must not count as eight hours of study. */
+const stretch = () => study.phase === "study" ? Math.min(STUDY_MAX, Math.max(0, (Date.now() - study.at) / 1000)) : 0;
+const studyDay = () => dayKey(study.phase === "study" ? new Date(study.at) : new Date());
+const studiedToday = () => (study.days[studyDay()] || 0) + stretch();
+function studiedThisWeek() {
+  const from = monday(new Date());
+  let sum = stretch();
+  for (let i = 0; i < 7; i++) sum += study.days[dayKey(addDays(from, i))] || 0;
+  return sum;
+}
+
+/* The end-of-break sound is put on the audio clock in advance: a background tab slows timers down, not audio. */
+const Bell = {
+  ctx: null, notes: [],
+  unlock() {                                       // must run inside the click
+    try { this.ctx = this.ctx || new AudioContext(); if (this.ctx.state === "suspended") this.ctx.resume(); } catch (e) { this.ctx = null; }
+  },
+  cancel() { for (const o of this.notes) { try { o.stop(); o.disconnect(); } catch (e) { /* already over */ } } this.notes = []; },
+  ringAt(ms) {
+    this.cancel();
+    const wait = (ms - Date.now()) / 1000;
+    if (!this.ctx || wait <= 0) return;
+    [660, 880, 660, 880].forEach((hz, i) => {
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime + wait + i * 0.35;
+      o.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + 0.32);
+      this.notes.push(o);
+    });
+  },
+};
+
+async function loadStudy() {
+  const saved = await Store.load("study");
+  if (saved) study = Object.assign(newStudy(), saved);
+  drawStudy();
+}
+let studyBusy = false;
+async function setStudy(phase, minutes) {
+  if (studyBusy) return;
+  studyBusy = true;
+  Bell.unlock();
+  try {
+    await loadStudy();                             // another device may have moved the clock since
+    const now = Date.now();
+    if (phase === "more") { study.until = Math.max(now, study.until) + minutes * 60000; }
+    else if (phase !== study.phase) {
+      const sec = Math.round(stretch());
+      if (sec > 0) study.days[studyDay()] = (study.days[studyDay()] || 0) + sec;
+      study.phase = phase; study.at = now;
+      study.until = phase === "break" ? now + minutes * 60000 : 0;
+    }
+    study.updatedAt = now;
+    Store.save("study", study);
+    if (study.phase === "break") Bell.ringAt(study.until); else Bell.cancel();
+  } finally { studyBusy = false; }
+  drawStudy();
+}
+
+function studyCard() {
+  const card = h("div", { class: "study", id: "study-card" });
+  setTimeout(drawStudy, 0);                        // once the card is on the page
+  return card;
+}
+function drawStudy() {
+  const card = $("#study-card");
+  if (card) {
+    const btn = (text, go, primary) => h("button", { class: "btn" + (primary ? " primary" : ""), type: "button", onclick: go }, text);
+    const stop = btn("Закончить", () => setStudy("idle"));
+    card.className = "study" + ({ study: " study-on", break: " study-break" }[study.phase] || "");
+    card.replaceChildren(
+      h("div", { class: "state", id: "study-state", "aria-live": "polite" }),
+      h("div", { class: "clock", id: "study-clock", role: "timer" }),
+      h("div", { id: "study-bar" }),
+      h("p", { class: "hint", id: "study-hint" }),
+      h("div", { class: "actions" }, ...(study.phase === "study"
+        ? [h("span", { class: "muted" }, "Перерыв:"), ...[5, 10, 15].map((m) => btn(`${m} мин`, () => setStudy("break", m))), stop]
+        : study.phase === "break"
+          ? [btn("Вернуться к учёбе", () => setStudy("study"), true), btn("+5 мин", () => setStudy("more", 5)), stop]
+          : [btn(studiedToday() ? "Продолжить учёбу" : "Начать учёбу", () => setStudy("study"), true)])));
+  }
+  tickStudy();
+}
+function tickStudy() {
+  const chip = $("#study-chip"), left = (study.until - Date.now()) / 1000, today = studiedToday(), over = left <= 0;
+  chip.hidden = study.phase === "idle";
+  if (study.phase === "study") { chip.className = "chip timer ok"; chip.textContent = clock(today); chip.title = "Учёба сегодня"; }
+  if (study.phase === "break") { chip.className = "chip timer " + (over ? "fail" : "sun"); chip.textContent = over ? "пора назад" : "пауза " + clock(Math.ceil(left)); chip.title = "Перерыв"; }
+  if (!$("#study-card") || !$("#study-clock")) return;
+  const say = (id, text) => { const el = $(id); if (el.textContent !== text) el.textContent = text; };
+  const week = `за неделю ${hoursText(studiedThisWeek() / 60)} из 18 ч`;
+  if (study.phase === "break") {
+    say("#study-state", over ? "Перерыв закончился" : "Перерыв");
+    say("#study-clock", over ? "+" + clock(-left) : clock(Math.ceil(left)));
+    say("#study-hint", `Учёба на паузе: сегодня ${clock(today)}, ${week}`);
+  } else {
+    const run = stretch();
+    say("#study-state", study.phase === "study" ? "Учёба идёт" : today ? "Учёба сегодня" : "Сядешь учиться — запусти таймер");
+    say("#study-clock", clock(today));
+    say("#study-hint", run >= STUDY_MAX ? "Таймер идёт больше 4 часов подряд, дальше он не считает. Забыл выключить?"
+      : today >= STUDY_GOAL ? `3 часа на сегодня есть, ${week}`
+        : run >= STUDY_NUDGE ? `Уже ${Math.floor(run / 60)} минут без перерыва, пора встать`
+          : `Из 3 часов на сегодня, ${week}`);
+  }
+  const bar = $("#study-bar"), pct = Math.floor(today / STUDY_GOAL * 200);
+  if (bar.dataset.pct !== String(pct)) { bar.dataset.pct = pct; bar.replaceChildren(pbar(today / 3600, STUDY_GOAL / 3600)); }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && COURSE && !studyBusy) loadStudy(); });
+
 /* practice timer: one at a time, survives a reload on this device */
 function timerState() { try { return JSON.parse(localStorage.getItem("pyc:timer")) || null; } catch (e) { return null; } }
 function timerControl(item) {
@@ -1484,7 +1616,8 @@ async function start() {
   for (const d of COURSE.docs) { d.kind = "doc"; ITEMS[d.id] = d; BY_PATH[d.path] = d.id; }
   visited.push(location.hash || "#home");
   render();
-  setInterval(tickTimerChip, 1000); tickTimerChip();
+  setInterval(() => { tickTimerChip(); tickStudy(); }, 1000); tickTimerChip();
+  loadStudy();
   const cloud = await Store.load("progress");                // the account's copy, once the viewer answers
   if (cloud && (cloud.updatedAt || 0) > (progress.updatedAt || 0)) {
     progress = Object.assign({ status: {}, done: {}, reviews: {} }, cloud);
