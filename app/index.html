@@ -1,5 +1,5 @@
 <title>Python с нуля</title>
-<meta name="claude:search" content="Курс Python с нуля для подготовки к кодинг-собеседованию: уроки, упражнения с автопроверкой в браузере и задачи под таймер, как на онлайн-тесте. На вопросы для самопроверки можно ответить письменно или голосом, получить оценку от Claude и открыть эталонный ответ. Есть план на год из пяти этапов с прогрессом и счётчиком решённых задач. Похоже на учебное приложение вроде LeetCode с уроками.">
+<meta name="claude:search" content="Курс от Python с нуля до ML Engineer: уроки, упражнения с автопроверкой в браузере, задачи под таймер, ML руками (метрики, градиентный спуск, backpropagation, attention). На вопросы можно ответить письменно или голосом и получить оценку. План на год из шести уровней по 3 часа в день: блоки на сегодня, проверки уровня, счётчики задач и заявок. Похоже на LeetCode с уроками и трекером учёбы.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -123,6 +123,23 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.25; }
 .plan-link.due { border: 2px solid var(--accent); }
 .phase { padding: 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); }
 .phase.now { border: 2px solid var(--accent); }
+.block { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 2px 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.block input, .check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--ok); }
+.block label b { display: block; line-height: 1.4; }
+.block label span { color: var(--muted); font-size: 14px; }
+.block .min { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.block a { grid-column: 2 / -1; font-size: 14.5px; padding: 4px 0; overflow-wrap: anywhere; }
+.theme { margin: 0 0 12px; font-weight: 600; }
+.why { margin: 0 0 12px; color: var(--muted); }
+.check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 6px 0; }
+.project { padding: 12px 14px; border-radius: 9px; background: var(--surface-2); margin-bottom: 12px; }
+.project p { margin: 4px 0 0; }
+.more { margin-top: 10px; }
+.more summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; }
+.weeks { margin: 6px 0 0; padding: 0; list-style: none; }
+.weeks li { padding: 8px 12px; border-left: 3px solid var(--line); }
+.weeks li.here { border-left-color: var(--accent); background: var(--accent-soft); }
+.weeks small { display: block; color: var(--muted); }
 .phase.past { opacity: .75; }
 .phase h3 { margin: 4px 0 6px; font-size: 18px; line-height: 1.25; }
 .phase ul { margin: 8px 0 0; padding-left: 20px; }
@@ -237,7 +254,7 @@ footer.foot { margin-top: 40px; font-size: 13px; color: var(--muted); }
   <div class="wrap">
     <div class="bar-row">
       <button class="icon-btn" id="back" type="button" aria-label="Назад" hidden>←</button>
-      <div class="bar-title" id="title"><span class="brand">Python с нуля</span></div>
+      <div class="bar-title" id="title"><span class="brand">Python → ML</span></div>
       <span class="chip" id="timer-chip" hidden></span>
       <span class="chip" id="engine" title="Python в браузере"><span class="dot"></span><span id="engine-text">Python</span></span>
     </div>
@@ -514,7 +531,7 @@ function counts(item) {
 }
 function reviewDue(item) {
   const done = progress.done[item.id];
-  if (!done) return false;
+  if (!done || !item.ex) return false;            // nothing to redo without exercises
   const plan = REVIEW_DAYS[item.kind], n = progress.reviews[item.id] || 0;
   return n < plan.length && Date.now() - done >= plan[n] * DAY;
 }
@@ -668,7 +685,7 @@ const visited = [];                               // hashes seen in this visit, 
 
 function setBar({ title, back, tabs }) {
   const t = $("#title");
-  t.replaceChildren(typeof title === "string" ? title : title || h("span", { class: "brand" }, "Python с нуля"));
+  t.replaceChildren(typeof title === "string" ? title : title || h("span", { class: "brand" }, "Python → ML"));
   $("#back").hidden = !back;
   const nav = $("#tabs");
   nav.hidden = !tabs;
@@ -705,103 +722,168 @@ function nextItem() {
   return p ? { item: p, label: "Следующая задача" } : null;
 }
 
-/* ---------- year plan: dates are local, months 0-based ---------- */
-const PLAN = [
-  { n: 1, from: [2026, 11, 12], to: [2027, 0, 31], title: "Основы Python", lessons: ["00", "08"], target: 20,
-    what: ["Уроки 00–08: значения, строки, условия, циклы, списки, функции, словари, сортировка",
-      "С урока 07 — одна лёгкая задача в день (раздел «Задачи» здесь, потом LeetCode Easy)",
-      "Каждый пример набираю руками, AI выключен"],
-    gate: "Простую функцию пишу сам без подсказок, 20 easy-задач решены" },
-  { n: 2, from: [2027, 1, 1], to: [2027, 2, 31], title: "Паттерны задач", lessons: ["09", "15"], target: 60,
-    what: ["Уроки 09–15: два указателя, окно, стек, рекурсия, классы, деревья, бинарный поиск, куча, графы",
-      "После каждого урока — 5–8 задач на его тему",
-      "В конце марта первый пробный OA: 2 задачи, 90 минут, без остановки"],
-    gate: "60 задач. Easy — за 20 минут. Пробный OA сделан" },
-  { n: 3, from: [2027, 3, 1], to: [2027, 4, 31], title: "Medium и пробные OA", target: 100,
-    what: ["Задачи medium: префиксные суммы, интервалы, перебор с возвратом, простое DP",
-      "Каждую субботу пробный OA под таймер",
-      "Решаю вслух, как перед интервьюером: сначала идея словами, потом код",
-      "Истории для Leadership Principles"],
-    gate: "100 задач. Пробный OA сдан 2/2 в трёх попытках из четырёх" },
-  { n: 4, from: [2027, 5, 1], to: [2027, 7, 31], title: "Читать и объяснять свой код", target: 130,
-    what: ["Уровень 2 курса (уроки 16–27): модули, файлы, исключения, pytest, генераторы, SQLite, потоки",
-      "Читаю aiforme/core/ и объясняю каждую строку — на собеседовании спросят про мои проекты",
-      "Проекты P1–P2 с нуля: список дел с тестами, шина событий на SQLite",
-      "Поддержка формы: 3–4 задачи в неделю"],
-    gate: "Объясняю aiforme/core/ без подсказок, P1 и P2 написаны сам" },
-  { n: 5, from: [2027, 8, 1], to: [2027, 11, 31], title: "Проекты с нуля и собеседования", target: 160,
-    what: ["P4: классификатор команд на scikit-learn, P5: API на FastAPI с CI — с нуля",
-      "Сложные medium: двумерное DP, графы",
-      "Пробные собеседования: 45 минут, задача + вопросы по проекту",
-      "Осенний сезон откликов: готов к любому техническому раунду"],
-    gate: "160+ задач, P4 и P5 готовы, могу пройти live coding" },
-];
-const toDate = ([y, m, d], end) => new Date(y, m, d, end ? 23 : 0, end ? 59 : 0);
+/* ---------- the year plan (course/plan.json): levels open one after another, dates only show the pace ---------- */
 const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-const fmt = ([y, m, d]) => `${d} ${MONTHS[m]}${y !== 2027 ? " " + y : ""}`;
-function phaseNow() {
-  const t = new Date();
-  return PLAN.find((p) => t <= toDate(p.to, true)) || PLAN[PLAN.length - 1];
-}
+const levels = () => COURSE.plan.levels;
+const toDate = (iso, end) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d, end ? 23 : 0, end ? 59 : 0); };
+const fmt = (iso) => { const d = toDate(iso); return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== 2027 ? " " + d.getFullYear() : ""}`; };
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const monday = (d) => addDays(d, -((d.getDay() + 6) % 7));
+const hoursText = (min) => String(Math.round(min / 6) / 10).replace(".", ",");
+
+// A review clears `done` until the exercises pass again; the plan still counts the item as learned once.
+const wasDone = (item) => !!(progress.done[item.id] || progress.reviews[item.id]);
 function solvedCount() {
-  return COURSE.practice.filter((p) => progress.done[p.id]).length + (progress.extra || 0);
+  return COURSE.practice.filter(wasDone).length + (progress.extra || 0);
 }
-function phaseLessons(p) {
-  if (!p.lessons) return null;
-  const ls = COURSE.lessons.filter((l) => l.num >= p.lessons[0] && l.num <= p.lessons[1]);
-  return { done: ls.filter((l) => progress.done[l.id]).length, total: ls.length };
+function levelLessons(p) {
+  const ready = p.lessons.map((n) => ITEMS["l" + n]).filter(Boolean);
+  return { done: ready.filter(wasDone).length, total: p.lessons.length, missing: p.lessons.length - ready.length };
 }
-const pbar = (a, b) => h("div", { class: "pbar", role: "img", "aria-label": `${a} из ${b}` },
+/* A level's checks: the lessons and the problems are counted, the rest I tick myself. */
+function levelChecks(p) {
+  const ls = levelLessons(p), solved = solvedCount(), ticks = progress.gates || {};
+  return [
+    { text: `Уроки: ${ls.done} из ${ls.total}` + (ls.missing ? ` (ещё не написаны: ${ls.missing})` : ""), ok: ls.done >= ls.total, auto: true },
+    { text: `Задачи: ${Math.min(solved, p.target)} из ${p.target}`, ok: solved >= p.target, auto: true },
+    ...p.gate.map((text, i) => ({ text, key: `${p.n}.${i}`, ok: !!ticks[`${p.n}.${i}`] })),
+  ];
+}
+const levelPassed = (p) => levelChecks(p).every((c) => c.ok);
+const levelNow = () => levels().find((p) => !levelPassed(p)) || levels()[levels().length - 1];
+function levelByDate() {
+  const t = new Date();
+  return levels().find((p) => t <= toDate(p.to, true)) || levels()[levels().length - 1];
+}
+/* This week's theme, while I am on the level the calendar expects; otherwise what to do about the difference. */
+function weekTheme() {
+  const now = levelNow(), due = levelByDate();
+  if (now.n < due.n) return `Сначала закрой уровень ${now.n}. По датам уже идёт ${due.n}-й: урежь объём, но не пропускай основы`;
+  if (now.n > due.n) return `Ты впереди графика: уровень ${now.n} начинается ${fmt(now.from)}, а ты уже на нём`;
+  const i = Math.max(0, Math.round((monday(new Date()) - toDate(now.from)) / (7 * DAY)));
+  return now.weeks[i] ? now.weeks[i].t : now.title;
+}
+
+/* ---------- today: three hours in blocks, ticked off one by one ---------- */
+function todayBlocks(p) {
+  const wd = new Date().getDay();
+  if (wd === 0) return [[180, "Воскресенье свободно", "или день, который пропустил на неделе"]];
+  if (wd === 6) return [[180, "Суббота", p.saturday]];
+  return p.day;
+}
+function weekMinutes() {
+  const from = monday(new Date());
+  let sum = 0;
+  for (let i = 0; i < 7; i++) for (const m of Object.values((progress.days || {})[dayKey(addDays(from, i))] || {})) sum += m;
+  return sum;
+}
+function todaySection() {
+  const p = levelNow(), key = dayKey(new Date()), blocks = todayBlocks(p);
+  const due = [...COURSE.lessons, ...COURSE.practice].filter(reviewDue);
+  const links = {
+    "Повтор": due[0] && { href: "#" + due[0].id + (due[0].kind === "lesson" && due[0].ex ? "-ex" : ""), text: "пора повторить: " + due[0].title },
+    "Урок": (() => { const l = COURSE.lessons.find((x) => !progress.done[x.id]); return l && { href: "#" + l.id, text: `${l.num} · ${l.title}` }; })(),
+    "Задача": (() => { const x = progress.done.l07 && COURSE.practice.find((y) => !progress.done[y.id]); return x && { href: "#" + x.id, text: x.title }; })(),
+  };
+  links["ML"] = links["Нейросети"] = links["Урок"];
+  const total = h("b", null), bar = h("div");
+  const refresh = () => { const m = weekMinutes(); total.textContent = hoursText(m); bar.replaceChildren(pbar(m / 60, 18)); };
+  const rows = blocks.map(([min, name, what], i) => {
+    const link = links[name];
+    const box = h("input", { type: "checkbox", id: "block-" + i, checked: !!((progress.days || {})[key] || {})[i] });
+    box.addEventListener("change", () => {
+      const days = progress.days = progress.days || {}, day = days[key] = days[key] || {};
+      if (box.checked) day[i] = min; else delete day[i];
+      if (!Object.keys(day).length) delete days[key];
+      saveProgress(); refresh();
+    });
+    return h("div", { class: "block" }, box,
+      h("label", { for: "block-" + i }, h("b", null, name), h("span", null, what)),
+      h("span", { class: "min" }, min === 180 ? "3 ч" : min + " мин"),
+      link && h("a", { href: link.href }, link.text));
+  });
+  refresh();
+  return h("section", { class: "section", id: "s-today" }, h("h2", null, "Сегодня · 3 часа"),
+    h("div", { class: "phase" }, h("p", { class: "theme" }, weekTheme()), ...rows,
+      h("div", { class: "goal" }, "На этой неделе: ", total, " из 18 ч", bar)));
+}
+
+const pbar = (a, b) => h("div", { class: "pbar", role: "img", "aria-label": `${hoursText(a * 60)} из ${hoursText(b * 60)}` },
   h("span", { style: `width:${Math.min(100, b ? (a / b) * 100 : 0)}%` }));
+
+function counterCard(label, field, unit, goal) {
+  const out = h("output", { "aria-live": "polite" }, progress[field] || 0);
+  const bump = (d) => { progress[field] = Math.max(0, (progress[field] || 0) + d); saveProgress(); renderPlan(); };
+  return h("div", { class: "phase" }, h("p", { class: "small muted", style: "margin:0 0 10px" }, label),
+    h("div", { class: "counter" },
+      h("button", { type: "button", "aria-label": `${unit}: минус один`, onclick: () => bump(-1) }, "−"), out,
+      h("button", { type: "button", "aria-label": `${unit}: плюс один`, onclick: () => bump(1) }, "+"),
+      h("span", { class: "muted" }, unit + (goal ? ` · цель уровня ${goal}` : ""))));
+}
+
+function levelCard(p, now) {
+  const state = p === now ? "now" : levelPassed(p) ? "past" : "";
+  const t = new Date();
+  const checks = levelChecks(p).map((c, i) => {
+    const id = `gate-${p.n}-${i}`;
+    const box = h("input", { type: "checkbox", id, checked: c.ok, disabled: !!c.auto });
+    box.addEventListener("change", () => {
+      const was = levelNow().n;
+      progress.gates = progress.gates || {};
+      if (box.checked) progress.gates[c.key] = Date.now(); else delete progress.gates[c.key];
+      saveProgress();
+      if (levelNow().n !== was || levelPassed(p)) { const y = window.scrollY; renderPlan(); window.scrollTo(0, y); }
+    });
+    return h("div", { class: "check" }, box, h("label", { for: id }, c.text));
+  });
+  const weeks = p.weeks.map((w, i) => {
+    const from = addDays(toDate(p.from), i * 7), to = addDays(from, 6), here = t >= from && t < addDays(to, 1);
+    return h("li", { class: here ? "here" : null }, h("small", null, `${fmt(dayKey(from))} – ${fmt(dayKey(to))}` + (w.h ? ` · ${w.h} ч` : "")), w.t);
+  });
+  return h("article", { class: "phase " + state, id: "phase-" + p.n },
+    h("div", { class: "when" }, h("b", null, `Уровень ${p.n}`), h("span", null, `${fmt(p.from)} – ${fmt(p.to)} · ${p.hours} ч`),
+      state === "now" && h("span", { class: "chip accent" }, "ты здесь"),
+      state === "past" && h("span", { class: "chip ok" }, "пройден")),
+    h("h3", null, p.title), h("p", { class: "why" }, p.why),
+    p.project && h("div", { class: "project" }, h("b", null, "Проект " + p.project.name), h("p", null, p.project.what),
+      h("p", { class: "small muted" }, p.project.stack), h("p", { class: "small" }, "Готово, когда: " + p.project.done)),
+    h("div", { class: "gate" }, h("b", null, "Уровень пройден, когда:"), ...checks),
+    h("div", { class: "goal" }, h("b", null, "Куда подаваться на этом уровне: "), p.apply),
+    h("details", { class: "more", open: state === "now" }, h("summary", null, `По неделям (${p.weeks.length})`), h("ol", { class: "weeks" }, weeks)),
+    h("details", { class: "more" }, h("summary", null, `На что уйдут ${p.hours} часов`),
+      h("ul", null, p.budget.map(([hours, what]) => h("li", null, h("b", null, hours + " ч"), " — " + what)))));
+}
 
 function renderPlan() {
   setBar({ title: "План на год", back: true });
-  const now = phaseNow(), solved = solvedCount(), t = new Date();
-  const left = Math.max(0, Math.ceil((toDate(now.to, true) - t) / DAY));
-  const out = h("output", { "aria-live": "polite" }, progress.extra || 0);
-  const bump = (d) => { progress.extra = Math.max(0, (progress.extra || 0) + d); saveProgress(); renderPlan(); };
-
-  const cards = PLAN.map((p) => {
-    const state = p === now ? "now" : t > toDate(p.to, true) ? "past" : "";
-    const ls = phaseLessons(p);
-    return h("article", { class: "phase " + state, id: "phase-" + p.n },
-      h("div", { class: "when" }, h("b", null, `Этап ${p.n}`), h("span", null, `${fmt(p.from)} – ${fmt(p.to)}`),
-        state === "now" && h("span", { class: "chip accent" }, `сейчас · осталось ${left} ${plural(left, "день", "дня", "дней")}`),
-        state === "past" && h("span", { class: "chip" }, "прошёл")),
-      h("h3", null, p.title),
-      h("ul", null, p.what.map((w) => h("li", null, w))),
-      ls && h("div", { class: "goal" }, "Уроки: ", h("b", null, `${ls.done} из ${ls.total}`), pbar(ls.done, ls.total)),
-      h("div", { class: "goal" }, "Задач решено всего: ", h("b", null, `${solved} из ${p.target}`), pbar(solved, p.target)),
-      h("div", { class: "gate" }, h("b", null, "Этап пройден, когда: "), p.gate));
-  });
-
+  const now = levelNow(), due = levelByDate(), passed = levels().filter(levelPassed).length;
+  const left = Math.max(0, Math.ceil((toDate(now.to, true) - new Date()) / DAY));
+  const hours = levels().reduce((a, p) => a + p.hours, 0);
   app.replaceChildren(
     h("section", { class: "hero" },
-      h("div", { class: "eyebrow" }, "Цель: пройти кодинг-раунды Amazon"),
-      h("h1", null, `Этап ${now.n} из 5: ${now.title}`),
-      h("p", null, "OA — это 2 задачи за 70–90 минут на HackerRank без AI, потом live coding при интервьюере. Год разбит на пять этапов, каждый заканчивается проверкой."),
-      h("div", { class: "stats" }, h("span", null, h("b", null, solved), " задач решено"),
-        h("span", null, h("b", null, now.target), " — цель этапа"),
-        h("span", null, h("b", null, left), ` ${plural(left, "день", "дня", "дней")} до конца этапа`)),
-      h("a", { class: "next", href: "#phase-" + now.n, onclick: (e) => { e.preventDefault(); $("#phase-" + now.n).scrollIntoView({ behavior: "smooth" }); } },
-        h("span", { class: "num" }, now.n), h("span", { class: "t" }, h("small", null, "Текущий этап"), h("span", null, `до ${fmt(now.to)}`)),
-        h("span", { "aria-hidden": "true" }, "↓"))),
-    h("section", { class: "section" }, h("h2", null, "Задачи вне курса"),
-      h("div", { class: "phase" },
-        h("p", { class: "small muted", style: "margin:0 0 10px" }, "Решил задачу на LeetCode или HackerRank сам, без подсказок AI, — плюс один. Задачи из этого курса считаются сами."),
-        h("div", { class: "counter" },
-          h("button", { type: "button", "aria-label": "Минус одна", onclick: () => bump(-1) }, "−"), out,
-          h("button", { type: "button", "aria-label": "Плюс одна", onclick: () => bump(1) }, "+"),
-          h("span", { class: "muted" }, "задач")))),
-    h("section", { class: "section" }, h("h2", null, "Каждый день и каждую неделю"),
+      h("div", { class: "eyebrow" }, "Цель: " + COURSE.plan.goal),
+      h("h1", null, `Уровень ${now.n} из ${levels().length}: ${now.title}`),
+      h("p", null, `3 часа в день, 6 дней в неделю — ${hours} часов за год. Следующий уровень открывается, когда отмечены все проверки текущего, а даты только показывают темп.`),
+      h("div", { class: "meter", role: "img", style: `grid-template-columns: repeat(${levels().length}, 1fr)`, "aria-label": `Пройдено уровней: ${passed} из ${levels().length}` },
+        levels().map((p) => h("span", { class: levelPassed(p) ? "done" : p === now ? "partial" : "", title: p.title }))),
+      h("div", { class: "stats" }, h("span", null, h("b", null, solvedCount()), ` из ${now.target} задач`),
+        h("span", null, h("b", null, progress.apps || 0), ` из ${now.apps} заявок`),
+        now.n < due.n ? h("span", null, "срок уровня прошёл ", h("b", null, fmt(now.to)))
+          : h("span", null, h("b", null, left), ` ${plural(left, "день", "дня", "дней")} до конца уровня`))),
+    todaySection(),
+    h("section", { class: "section" }, h("h2", null, "Счётчики"),
+      counterCard("Решил задачу на LeetCode или HackerRank сам, без AI, — плюс один. Задачи этого курса считаются сами.", "extra", "Задачи вне курса"),
+      counterCard("Отправил заявку на стажировку или placement — плюс один.", "apps", "Заявки", now.apps)),
+    h("section", { class: "section" }, h("h2", null, "Правила"),
       h("div", { class: "phase days" },
-        h("div", null, h("b", null, "Будни, 2 ч"), h("span", null, "часть урока + 1 задача + 10 минут повтора вчерашнего")),
-        h("div", null, h("b", null, "Суббота"), h("span", null, "с этапа 2 — пробный OA: 2 задачи, 90 минут, таймер")),
-        h("div", null, h("b", null, "Воскресенье"), h("span", null, "заново решаю с пустой функции всё, что не вышло за неделю")),
-        h("div", null, h("b", null, "Правило"), h("span", null, "задача засчитана, только если через 3 дня решена снова без подсказок")))),
-    h("section", { class: "section" }, h("h2", null, "Этапы"), ...cards),
-    h("div", { class: "note", style: "margin-top:24px" }, h("b", null, "Если ссылка на OA придёт раньше. "),
-      "Посмотри дедлайн в письме: обычно на тест даётся несколько дней, и у рекрутера можно попросить больше времени. Поэтому первые два этапа нельзя растягивать."),
+        h("div", null, h("b", null, "Без AI"), h("span", null, "код пишу сам; AI можно попросить объяснить тему или проверить готовое")),
+        h("div", null, h("b", null, "Застрял"), h("span", null, "20 минут сам, потом одна подсказка, не решение")),
+        h("div", null, h("b", null, "Засчитано"), h("span", null, "задача решена снова через 3 дня с пустой функции")),
+        h("div", null, h("b", null, "Отстал"), h("span", null, "режу объём уровня, а не сон и не основы")))),
+    h("section", { class: "section" }, h("h2", null, "Уровни"), ...levels().map((p) => levelCard(p, now))),
+    h("div", { class: "note", style: "margin-top:24px" }, h("b", null, "Дедлайны не ждут уровней. "),
+      "Хорошая вакансия закрывается раньше — подавайся. Исключение: большие компании с жёстким тестом. После отказа там часто нельзя подать снова несколько месяцев, поэтому их лучше оставить на осень."),
     h("footer", { class: "foot", id: "foot" }));
   renderFoot();
 }
@@ -815,9 +897,9 @@ function renderHome() {
   const next = nextItem();
 
   const hero = h("section", { class: "hero" },
-    h("div", { class: "eyebrow" }, "Курс · уровень 1 из 3"),
-    h("h1", null, "Python с нуля"),
-    h("p", null, "От первой строчки до задач онлайн-теста Amazon, дальше — к коду AI For Me. Читаешь урок, пишешь функции прямо здесь, проверка запускает настоящий Python 3.12."),
+    h("div", { class: "eyebrow" }, `Уровень ${levelNow().n} из ${levels().length} · ${levelNow().title}`),
+    h("h1", null, "От Python до ML Engineer"),
+    h("p", null, "Читаешь урок, пишешь функции прямо здесь, проверка запускает настоящий Python 3.12. Сначала основы и алгоритмы, потом ML руками: метрики, градиентный спуск, нейросеть, attention."),
     h("div", { class: "meter", role: "img", style: `grid-template-columns: repeat(${total}, 1fr)`, "aria-label": `Пройдено уроков: ${doneLessons} из ${total}` },
       lessons.map((l) => h("span", { class: itemState(l), title: l.num + " · " + l.title }))),
     h("div", { class: "stats" },
@@ -828,10 +910,10 @@ function renderHome() {
       h("span", { class: "num" }, next.item.num),
       h("span", { class: "t" }, h("small", null, next.label), h("span", null, next.item.title)),
       h("span", { "aria-hidden": "true" }, "→")),
-    (() => { const p = phaseNow(), s = solvedCount();
+    (() => { const p = levelNow(), checks = levelChecks(p), ok = checks.filter((c) => c.ok).length;
       return h("a", { class: "plan-link", href: "#plan" },
-        h("span", { class: "t" }, h("small", null, `План на год · этап ${p.n} из 5 · до ${fmt(p.to)}`),
-          h("b", null, p.title), h("small", null, `задач решено ${s} из ${p.target}`)),
+        h("span", { class: "t" }, h("small", null, `План на год · уровень ${p.n} до ${fmt(p.to)}`),
+          h("b", null, p.title), h("small", null, `проверок пройдено ${ok} из ${checks.length} · задач ${solvedCount()} из ${p.target}`)),
         h("span", { "aria-hidden": "true" }, "→")); })(),
     (() => { const sub = h("small", null, "твои ответы, разборы и повторение");
       const link = h("a", { class: "plan-link", href: "#answers" },
@@ -845,7 +927,7 @@ function renderHome() {
       }).catch(() => {});
       return link; })());
 
-  const lessonRows = lessons.map((l) => {
+  const lessonRow = (l) => {
     const c = counts(l);
     return h("a", { class: "row" + (progress.done[l.id] ? " done" : ""), href: "#" + l.id },
       h("span", { class: "num" }, l.num),
@@ -853,7 +935,9 @@ function renderHome() {
         h("span", { class: "meta" }, l.hours && h("span", null, l.hours + " ч"),
           c.total ? h("span", null, `${c.passed}/${c.total}`) : h("span", null, "без упражнений"), dots(l))),
       stateChip(l) || h("span"));
-  });
+  };
+  const lessonGroups = levels().map((p) => [p, lessons.filter((l) => p.lessons.includes(l.num)), p.lessons.filter((n) => !ITEMS["l" + n])])
+    .filter(([, ready, missing]) => ready.length || missing.length);
   const practiceRows = COURSE.practice.map((p) => h("a", { class: "row" + (progress.done[p.id] ? " done" : ""), href: "#" + p.id },
     h("span", { class: "num" }, p.num),
     h("span", { class: "t" }, h("b", null, p.title),
@@ -863,10 +947,11 @@ function renderHome() {
     ["Заметки", COURSE.docs.filter((d) => d.path.startsWith("notes/"))]];
 
   app.replaceChildren(hero,
-    h("section", { class: "section", id: "s-lessons" }, h("h2", null, "Уровень 1 · уроки"), h("div", { class: "list" }, lessonRows)),
-    h("div", { class: "note" }, h("b", null, "Уровни 2 и 3. "),
-      "Уроки 16–27 (читать код AI For Me) появятся, когда пройдешь урок 12. Проекты P1–P7 описаны в ",
-      h("a", { href: "#d-course-readme" }, "карте курса"), "."),
+    todaySection(),
+    ...lessonGroups.map(([p, ready, missing]) => h("section", { class: "section", id: "s-level-" + p.n }, h("h2", null, `Уровень ${p.n} · ${p.title}`),
+      ready.length > 0 && h("div", { class: "list" }, ready.map(lessonRow)),
+      missing.length > 0 && h("p", { class: "small muted", style: "margin:0" }, `Скоро: ${plural(missing.length, "урок", "уроки", "уроки")} ${missing.join(", ")}. Темы — в `,
+        h("a", { href: "#d-course-readme" }, "карте курса"), "."))),
     h("section", { class: "section", id: "s-practice" }, h("h2", null, "Задачи как на онлайн-тесте"),
       h("div", { class: "list" }, practiceRows)),
     h("section", { class: "section" }, h("h2", null, "Песочница"),
@@ -883,7 +968,7 @@ function renderFoot() {
   if (!f) return;
   f.textContent = Store.cloud
     ? "Прогресс и твой код сохраняются в твоем аккаунте: открывай курс с телефона или компьютера, все на месте."
-    : "Прогресс и код сохраняются только в этом браузере. Открой курс через claude.ai под своим аккаунтом, чтобы они были и на телефоне, и на компьютере.";
+    : "Прогресс и код сохраняются только в этом браузере. Открой курс по своей ссылке под своим аккаунтом, чтобы они были и на телефоне, и на компьютере.";
 }
 
 function lessonTitle(item) { return item.num + " · " + item.title; }
@@ -982,7 +1067,7 @@ function exerciseCard(item, ex, d, open) {
       out));
 }
 
-/* ---------- "Проверь себя": your answer, Claude's grade, the reference answer ---------- */
+/* ---------- "Проверь себя": your answer, its grade, the reference answer ---------- */
 const AI = { sample: null, dict: null, target: null };
 (async () => {
   try {
@@ -1081,7 +1166,7 @@ async function attachQA(prose, item) {
   const list = head && head.nextElementSibling && head.nextElementSibling.tagName === "UL" ? head.nextElementSibling : null;
   if (!list) return;
   const box = h("div", { class: "qa" },
-    h("p", { class: "small muted", style: "margin:0" }, "Сначала ответь сам — письменно или голосом. Потом «Оценить»: Claude сравнит с эталоном и поставит балл. Эталон открывай в конце. Все попытки сохраняются — на главной «Мои ответы»."));
+    h("p", { class: "small muted", style: "margin:0" }, "Сначала ответь сам — письменно или голосом. Потом «Оценить»: ИИ сравнит с эталоном и поставит балл. Эталон открывай в конце. Все попытки сохраняются — на главной «Мои ответы»."));
   list.replaceWith(box);
   const saved = await getAnswers(item.id);
   item.qa.forEach((qa, i) => box.append(qaCard(item, qa, i, saved)));
@@ -1144,7 +1229,7 @@ function qaCard(item, qa, i, saved, opts = {}) {
     if (ctrl) ctrl.abort();
     ctrl = new AbortController();
     gradeBtn.disabled = true;
-    grade.textContent = "Claude читает ответ…";
+    grade.textContent = "Проверяю ответ…";
     try {
       // The reply must name this card's question; if it names another one, ask once more with a fresh prompt.
       const ask = () => AI.sample(gradePrompt(item, qa, answer, i), { modelTier: "default", cache: false, signal: ctrl.signal,
@@ -1153,7 +1238,7 @@ function qaCard(item, qa, i, saved, opts = {}) {
       let res = await ask();
       if (!forThis(res.text || "")) { grade.textContent = "Ответ пришёл не на тот вопрос, спрашиваю ещё раз…"; res = await ask(); }
       let text = (res.text || "").trim();
-      if (!forThis(text)) throw { message: "Claude ответил не на этот вопрос" };
+      if (!forThis(text)) throw { message: "проверка ответила не на этот вопрос" };
       text = text.replace(/^\s*Вопрос\s*\d+\s*\n?/, "");
       grade.textContent = text;
       const m = text.match(/Оценка:\s*(\d+(?:[.,]\d+)?)\s*\/\s*10/);
@@ -1164,7 +1249,7 @@ function qaCard(item, qa, i, saved, opts = {}) {
       showChips(); showHistory();
     } catch (e) {
       if (e && e.name === "AbortError") return;
-      if (e && e.code === "not_granted") { grade.textContent = "Проверка через Claude не разрешена — открой эталон и сравни сам."; AI.sample = null;
+      if (e && e.code === "not_granted") { grade.textContent = "Автоматическая проверка не разрешена — открой эталон и сравни сам."; AI.sample = null;
         document.querySelectorAll('[data-needs="sample"]').forEach((b) => { b.hidden = true; }); }
       else if (e && e.code === "rate_limited") grade.textContent = "Слишком много проверок подряд. Подожди минуту и нажми ещё раз.";
       else grade.textContent = "Не получилось оценить: " + ((e && e.message) || "ошибка") + ". Попробуй ещё раз.";
@@ -1230,7 +1315,7 @@ async function renderAnswers() {
   const hero = h("section", { class: "hero" },
     h("div", { class: "eyebrow" }, "Проверь себя · история"),
     h("h1", null, "Мои ответы"),
-    h("p", null, "Здесь все вопросы, на которые ты отвечал: твой ответ, разбор Claude и эталон. Через неделю вопрос возвращается сюда — ответь по памяти и сравни с прошлой попыткой. Слабые (меньше 8) — через 3 дня."),
+    h("p", null, "Здесь все вопросы, на которые ты отвечал: твой ответ, разбор и эталон. Через неделю вопрос возвращается сюда — ответь по памяти и сравни с прошлой попыткой. Слабые (меньше 8) — через 3 дня."),
     h("div", { class: "stats" },
       h("span", null, h("b", null, answered), ` из ${total} вопросов`),
       scored > 0 ? h("span", null, "средний балл ", h("b", null, (sum / scored).toFixed(1))) : null,

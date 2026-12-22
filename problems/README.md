@@ -1,6 +1,6 @@
 # Problem log
 
-Target: at least 50 problems by Gate 0 (January 2027), about 150 overall (NeetCode 150). Each solved problem gets its
+Target: 20 problems by 31 January 2027, 60 by 4 April, 140 by the end of the year (from the NeetCode 150 list). Each solved problem gets its
 own note: the procedure in words, words → code, a hand trace, complexity and the mistakes I made.
 
 **Solved: 1**

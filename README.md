@@ -3,31 +3,31 @@
 My study plan and notes on the way to ML/AI engineering, kept in public and updated every week.
 
 - **Goal for 2027:** an industrial placement in ML / AI engineering.
-- **Longer term:** LLM engineering first, then MLOps and ML platform work.
-- **Started:** November 2026.
+- **How:** I am going back through the foundations from zero, solving every exercise by hand, without AI assistance.
+- **Started:** November 2026. The current one-year plan runs from 21 December 2026.
 
-The plan, phases and checkpoints are in [ROADMAP.md](ROADMAP.md). The main project I build alongside it is
-[AI For Me](https://github.com/KernerlRace/Ai-For-Me), a voice-controlled personal assistant with its own trained
-models, evaluation and a feedback loop.
+The levels and gates are in [ROADMAP.md](ROADMAP.md), the course I follow is in [course/](course/README.md).
 
 ## Progress
 
 | Checkpoint | Target | Status |
 |---|---|---|
-| Algorithm problems | 50 by Gate 0 (January 2027), about 150 overall | 1 solved ([log](problems/README.md)) |
-| Project 0: REST API with CI | deployed publicly, green CI, by January 2027 | planned |
-| Mini-RAG with a quality metric | 20-question eval set, by January 2027 | planned |
+| Level 1: Python basics | lessons 00–08 by 31 January 2027 | lessons 00–01 done |
+| Algorithm problems | 20 by 31 January, 140 by the end of 2027 | 1 solved ([log](problems/README.md)) |
+| Projects A–E from scratch | one per level, from February 2027 | planned ([list](projects/README.md)) |
 | Python reference notes | 7 notes | written ([index](notes/python/README.md)) |
 
 ## What is here
 
 | Folder | Contents |
 |---|---|
-| [ROADMAP.md](ROADMAP.md) | phases, gates, skill tracks with checklists and resources |
+| [ROADMAP.md](ROADMAP.md) | levels, gates, skill tracks with checklists and resources |
+| [course/](course/README.md) | the course (in Russian): lessons with self-checking exercises, from Python to attention |
+| [practice/](practice/README.md) | interview problems under a timer |
 | [method/](method) | how I learn to code and how I approach a problem |
 | [notes/](notes) | concept notes: algorithms and Python |
 | [problems/](problems) | solved problems: procedure in words, solution, hand trace, complexity, mistakes |
-| [projects/](projects) | the four portfolio projects and what each one has to prove |
+| [projects/](projects) | published projects and the five I am writing from scratch |
 
 ## How the notes are written
 

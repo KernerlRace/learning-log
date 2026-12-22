@@ -17,6 +17,7 @@ import re
 import shutil
 import sys
 import textwrap
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -131,6 +132,24 @@ def parse_answers(path: Path) -> dict[str, list[dict]]:
     return answers
 
 
+def load_plan(path: Path, known: set[str]) -> dict:
+    """course/plan.json, with its arithmetic checked: weeks are Monday to Sunday without gaps, and both the weeks and
+    the budget of a level add up to its hours. `known` holds the lesson numbers listed in the course README."""
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    expected = None
+    for level in plan["levels"]:
+        name = f"plan.json level {level['n']}"
+        start, end = date.fromisoformat(level["from"]), date.fromisoformat(level["to"])
+        assert expected in (None, start), f"{name} starts {start}, expected {expected}"
+        assert start.weekday() == 0 and end == start + timedelta(days=7 * len(level["weeks"]) - 1), f"{name}: weeks"
+        assert sum(w.get("h", 18) for w in level["weeks"]) == level["hours"], f"{name}: hours of the weeks"
+        assert sum(hours for hours, _ in level["budget"]) == level["hours"], f"{name}: hours of the budget"
+        assert sum(minutes for minutes, *_ in level["day"]) == 180, f"{name}: a day is 3 hours"
+        assert set(level["lessons"]) <= known, f"{name}: unknown lessons {set(level['lessons']) - known}"
+        expected = end + timedelta(days=1)
+    return plan
+
+
 def build() -> dict:
     course = ROOT / "course"
     hours = lesson_hours((course / "README.md").read_text(encoding="utf-8"))
@@ -177,7 +196,7 @@ def build() -> dict:
         slug = re.sub(r"[^a-z0-9]+", "-", rel.lower().removesuffix(".md")).strip("-")
         docs.append({"id": f"d-{slug}", "path": rel, "title": doc_title(md, p.stem), "md": md})
 
-    return {"lessons": lessons, "practice": practice, "docs": docs,
+    return {"lessons": lessons, "practice": practice, "docs": docs, "plan": load_plan(course / "plan.json", set(hours)),
             "check": (course / "_check.py").read_text(encoding="utf-8"),
             "repo": "https://github.com/KernerlRace/learning-log/blob/main/"}
 

@@ -1,41 +1,23 @@
 # Roadmap
 
-From November 2026: AI/LLM engineering first, then MLOps and ML platform engineering. Foundations take 20–25% of the
-time throughout, because they do not go out of date when the tools change.
+From December 2026 to the end of 2027: from Python basics to ML engineering interviews, 3 hours a day, 6 days a week.
+I solve the exercises and write the new projects by hand, without AI assistance.
 
-## Phases and gates
+## Levels and gates
 
-Each phase ends with a gate: a short list of things that must be done and public before moving on.
+Each level ends with a gate: a short list of things I must be able to do before moving on. The dates show the pace, the
+gate decides. The week-by-week version is in [course/plan.json](course/plan.json) and in the course app.
 
-| Phase | Gate | Must be done |
-|---|---|---|
-| 0 | **Gate 0**, January 2027 | Project 0 deployed with tests and CI; mini-RAG with a quality metric; one-page CV; at least 50 algorithm problems |
-| 1 | **Gate 1**, August 2027 | Project 1: RAG with a golden set, a metrics report and a public demo |
-| 2 | **Gate 2**, February 2028 | Project 2: an ML platform on Kubernetes, brought up by one `terraform apply` |
-| 3 | **Gate 3**, August 2028 | Project 3: a public LLM inference benchmark report |
+| Level | Dates | Hours | Focus | Project | Gate |
+|---|---|---|---|---|---|
+| 1 | 21 Dec – 31 Jan | 108 | Python basics | none | 20 problems; a dictionary-counting function from an empty file in 15 minutes |
+| 2 | 1 Feb – 4 Apr | 162 | algorithm patterns, SQL, files, errors, tests | A: CLI with tests | 60 problems; an easy one in 20 minutes; green CI |
+| 3 | 5 Apr – 30 May | 117 | statistics, metrics, classical ML | B: ML pipeline | 75 problems; logistic regression from scratch in an hour |
+| 4 | 31 May – 18 Jul | 126 | FastAPI, Postgres, Docker | C: ML service | 90 problems; the service is public, p50 and p95 measured |
+| 5 | 19 Jul – 19 Sep | 153 | PyTorch, backpropagation, attention | D: neural network from scratch | 105 problems; a training loop from memory |
+| 6 | 20 Sep – 2 Jan | 252 | MLOps, ML system design, interviews | E: ML system with monitoring | 140 problems; 5 mock interviews; a medium problem in 40 minutes |
 
-Every six months I check three things: which parts of my stack AI tools already do, what I am responsible for, and
-what fresh job postings ask for. Once a quarter I build one small project on a new technology and write a short note
-on it.
-
-## Phase 0, week by week (November 2026 – February 2027)
-
-Every week also has about 5 algorithm problems and 2–3 concept notes.
-
-| Week | Start | Focus | Result of the week |
-|---|---|---|---|
-| 1 | 9 Nov | Git/GitHub, Linux, Python environment, editor; start algorithms and linear algebra | repository on GitHub, first problems |
-| 2 | 16 Nov | Python like an engineer: type hints, pytest, packaging; a small CLI tool with tests | CLI with tests |
-| 3 | 23 Nov | Docker and GitHub Actions | CI runs the tests, app in a container |
-| 4 | 30 Nov | Project 0: an API with several endpoints | API running locally |
-| 5 | 7 Dec | Project 0: tests, docker compose, error handling | green CI, README |
-| 6 | 14 Dec | Project 0: public deploy | working link to the service |
-| 7 | 21 Dec | Buffer for exams and holidays: algorithms and probability only | 5 problems and notes |
-| 8 | 28 Dec | ML basics: scikit-learn, validation, metrics; CV draft | notebook with a clean ML pipeline, CV v1 |
-| 9 | 4 Jan | Embeddings and vector search; mini-RAG over my own documents | working prototype |
-| 10 | 11 Jan | RAG evaluation: 20 questions and a metric, served through the Project 0 API | mini-RAG deployed with quality numbers |
-| 11 | 18 Jan | One-page CV, LinkedIn, pinned repositories, placement vacancy list | **Gate 0** |
-| 12 | 25 Jan | Mock interviews out loud, first placement applications | at least 5 applications sent |
+After 2027: Kubernetes, Terraform and GPU serving in depth. The tracks below cover both this year and later.
 
 ## Skill tracks
 
@@ -49,8 +31,8 @@ Every week also has about 5 algorithm problems and 2–3 concept notes.
 
 Resources: 3Blue1Brown *Essence of Linear Algebra*, MIT 18.06 (Gilbert Strang), *Mathematics for Machine Learning*.
 
-**Algorithms and data structures.** Goal: about 150 problems at NeetCode 150 level, with the complexity of each
-explained; at least 50 by Gate 0. Notes: [Big-O](notes/algorithms/big-o.md), [Hash table](notes/algorithms/hash-table.md).
+**Algorithms and data structures.** Goal: about 140 problems in 2027, from the NeetCode 150 list, with the complexity
+of each explained. Notes: [Big-O](notes/algorithms/big-o.md), [Hash table](notes/algorithms/hash-table.md).
 - [ ] Arrays, hash tables, two pointers, sliding window
 - [ ] Stack, queue, linked lists
 - [ ] Trees, graphs, BFS and DFS
@@ -129,7 +111,7 @@ Resources: Stanford CS224N, Hugging Face course.
 - [ ] pgvector
 - [ ] Hybrid search: vector plus keyword
 
-**RAG.** Goal: a mini-RAG over my own documents evaluated on 20 questions (Gate 0), then Project 1.
+**RAG.** Goal: explain every file of [rag-evals-service](https://github.com/KernerlRace/rag-evals-service).
 - [ ] Chunking and its effect on quality
 - [ ] Reranking
 - [ ] Structured output
@@ -158,7 +140,7 @@ Resources: Stanford CS224N, Hugging Face course.
 - [ ] Tokens and the cost of a request
 - [ ] Prompt and result caching
 - [ ] Time to first token and throughput
-- [ ] Quantization and batching (linked to Project 3)
+- [ ] Quantization and batching (see [llm-inference-bench](https://github.com/KernerlRace/llm-inference-bench))
 
 Resources: *AI Engineering* (Chip Huyen), Hugging Face course, PEFT, pgvector and vLLM documentation.
 
@@ -178,7 +160,7 @@ Resources: *AI Engineering* (Chip Huyen), Hugging Face course, PEFT, pgvector an
 - [ ] Debugging: logs, describe, events
 - [ ] Practice on killer.sh if I take the CKA
 
-**Terraform and IaC.** Goal: one `terraform apply` brings up all of Project 2's infrastructure.
+**Terraform and IaC.** Goal: one `terraform apply` brings up a whole ML platform.
 - [ ] Providers, resources, variables
 - [ ] State and remote state storage
 - [ ] Modules
@@ -215,4 +197,4 @@ each tool.
 
 ## Projects
 
-Four portfolio projects, one per phase, described in [projects/](projects/README.md).
+Five projects written from scratch in 2027, one per level from level 2, described in [projects/](projects/README.md).
